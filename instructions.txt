@@ -1,0 +1,464 @@
+We are building a platform called ByteTrail — an interactive learning and practice platform for backend development.
+
+The goal is to create a platform similar to what LeetCode is for DSA, but specifically focused on learning and practising real-world backend development skills.
+
+The platform will eventually have three independent sections:
+
+1. Learning
+2. Practice
+3. Account and progress tracking
+
+We will develop this project incrementally, one milestone at a time.
+
+## Phase 1: Backend Learning — Beginner Level
+
+For now, focus exclusively on beginner-level backend development using the JavaScript/Node.js technology stack.
+
+This is NOT a JavaScript language learning platform. Assume users already understand basic JavaScript and want to learn backend development.
+
+### 1. Research the learning path
+
+Conduct thorough online research on established and reputable backend development roadmaps, courses and learning platforms.
+
+Compare multiple resources and determine the most effective learning sequence for becoming a backend developer.
+
+Design a comprehensive curriculum divided into Beginner, Intermediate and Advanced levels.
+
+Make sure the curriculum is properly structured, avoids unnecessary repetition and covers all important backend development concepts.
+
+Do not copy existing course content. Create original lessons and exercises based on the knowledge gathered.
+
+Only implement the Beginner level during this phase.
+
+### 2. Learning experience
+
+The platform must focus on learning by doing, not just reading theory.
+
+Design an interactive learning experience that includes:
+
+- Clear and beginner-friendly explanations.
+- Real-world backend development examples.
+- Interactive coding demonstrations.
+- Hands-on coding exercises.
+- Automated test cases and validation.
+- Hints and explanations.
+- Immediate feedback on submitted code.
+- Organized modules and lessons.
+- Lesson navigation and completion tracking.
+
+Avoid unnecessarily lengthy theoretical content. Prioritize practical understanding and actual backend development skills.
+
+### 3. Code editor
+
+Create a reusable and functional code editor.
+
+For the code-writing experience, take inspiration from LeetCode's code editor, specifically its:
+
+- Programming font.
+- Syntax highlighting and syntax colors.
+- Code formatting.
+- Line numbers.
+- Automatic indentation.
+- Editor background and readability.
+- Code execution and output experience.
+
+This instruction applies ONLY to the code editor, not the overall website UI.
+
+Ensure learner code is executed securely in an isolated environment with appropriate execution limits.
+
+### 4. Website design
+
+I will provide reference screenshots inside the project folder.
+
+Before designing the website, inspect all the provided screenshots and understand their visual style, color palette, typography, spacing, layout and overall design direction.
+
+Use these screenshots as visual inspiration and maintain a consistent design language throughout the platform.
+
+Do not introduce an unrelated design theme.
+
+### 5. Project architecture
+
+Select an appropriate and maintainable technology stack.
+
+Build the project using:
+
+- Clean and scalable folder structure.
+- Modular and reusable components.
+- Separation of learning content and application logic.
+- Consistent coding conventions.
+- Extensible curriculum architecture.
+- Proper error handling.
+
+The architecture must support additional backend programming languages and technology stacks in the future without requiring a complete rewrite.
+
+Avoid unnecessary overengineering and dependencies.
+
+### 6. Development workflow
+
+Before writing any code:
+
+1. Inspect the project folder and reference screenshots.
+2. Complete the curriculum research.
+3. Decide the technology stack and architecture.
+4. Create the proposed backend learning curriculum.
+5. Create PLAN.md containing the development roadmap.
+6. Create CHECKLIST.md containing individual implementation tasks.
+
+Present the research findings, proposed curriculum, technical architecture and implementation plan to me.
+
+STOP and wait for my approval before starting implementation.
+
+### 7. Strict scope restrictions
+
+Do not implement any of the following during this phase:
+
+- Intermediate or advanced learning content.
+- Independent practice problem bank.
+- Automated weekly problem generation.
+- Authentication or Google OAuth.
+- User account dashboards.
+- Activity heatmaps.
+- Rating systems.
+- Additional programming languages.
+
+These features will be implemented in separate phases after the beginner learning experience is complete and tested.
+
+Do not move to another phase without my explicit approval.
+
+
+2. 
+
+Proceed with the approved plan and begin implementation.
+
+For this milestone, focus exclusively on establishing the backend learning section and implementing the first module of the Beginner curriculum.
+
+### Implementation requirements
+
+1. Set up the project architecture according to PLAN.md.
+2. Build the Learning homepage with structured curriculum navigation.
+3. Create reusable module and lesson page components.
+4. Implement the first Beginner module based on the researched learning path.
+5. Build the interactive code editor and code execution system.
+6. Implement exercise validation, test cases, hints and feedback.
+7. Add previous/next lesson navigation.
+8. Save lesson progress locally for now.
+
+### Learning experience
+
+Every lesson must combine conceptual understanding with hands-on backend development practice.
+
+Do not simply create static documentation or basic JavaScript programming exercises.
+
+Ensure users can write, modify, execute and test code directly on the platform.
+
+Ensure simulations are clearly labelled and learner code execution is isolated and time-limited.
+
+### Design requirements
+
+Follow the visual references provided inside the project folder.
+
+Maintain consistent typography, colors, spacing and components.
+
+For the code editor, use LeetCode-inspired programming fonts, syntax highlighting, syntax colors and formatting, not its overall website UI.
+
+Make the editor fully functional rather than a visual placeholder.
+
+### Code quality
+
+- Follow the approved project architecture.
+- Keep components modular and reusable.
+- Separate curriculum content from application logic.
+- Avoid hardcoding individual lesson layouts.
+- Ensure future modules can be added without modifying core components.
+- Do not use placeholder functionality for completed features.
+
+### Testing
+
+Test the complete user journey:
+- Opening the learning section.
+- Selecting a module and lesson.
+- Writing and executing code.
+- Passing and failing test cases.
+- Completing a lesson.
+- Saving progress.
+- Navigating between lessons.
+
+Inspect the implemented website visually and fix layout or functionality issues.
+
+### Scope restrictions
+
+Do NOT implement the remaining Beginner modules, Intermediate or Advanced content, Practice section, authentication, account dashboard or automated question generation.
+
+Update CHECKLIST.md as tasks are completed.
+
+After completing the first module, STOP and report:
+- What has been implemented.
+- Testing results.
+- Known limitations.
+- Recommended next milestone.
+
+Wait for my explicit approval before continuing.
+
+3.
+
+Continue developing ByteTrail using the existing PLAN.md and CHECKLIST.md.
+
+The current website contains 8 Beginner modules and 24 lessons. Before moving to the Intermediate level, complete, improve and thoroughly validate the entire Beginner learning experience.
+
+An independent browser review has identified several improvements that must be addressed.
+
+### 1. Fix live code execution — Highest priority
+
+Currently, the website displays:
+
+"Live Run and Submit are offline."
+
+The Check draft feature compares learner code against a reference implementation rather than executing it.
+
+Investigate the existing execution architecture and fix the underlying issue.
+
+Ensure that:
+- Users can actually execute their backend code.
+- Run and Submit buttons work correctly.
+- Test cases evaluate actual program behavior.
+- Alternative correct implementations are accepted.
+- Incorrect implementations fail with meaningful feedback.
+- Syntax errors, runtime errors and execution timeouts are handled.
+- Learner code executes in a securely isolated environment with appropriate resource limits.
+- Required development services and startup commands are documented.
+
+Do not use source-code matching as a substitute for actual test-case validation.
+
+### 2. Improve the Beginner curriculum
+
+Review the existing curriculum against the previously researched backend development roadmaps.
+
+Identify any missing foundational concepts, insufficient explanations or gaps between lessons.
+
+Do not restrict the curriculum to its current 24 lessons if additional lessons are necessary.
+
+Make sure someone who knows basic JavaScript but has never studied backend development can follow the curriculum comfortably.
+
+Preserve the project-based learning approach, but include diverse real-world backend scenarios where appropriate.
+
+### 3. Improve the teaching experience
+
+Every lesson should include:
+- What the concept means.
+- Why backend developers need it.
+- How it works.
+- A practical example.
+- An interactive demonstration.
+- A hands-on coding exercise.
+- Progressive hints.
+- Automated validation.
+- An explanation of the solution.
+- Common mistakes.
+
+Do not make lessons unnecessarily theoretical or lengthy.
+
+Gradually reduce the amount of starter code and guidance as learners progress. Users should eventually be able to implement backend features independently instead of simply modifying predefined values.
+
+### 4. Improve the coding environment
+
+Preserve the existing LeetCode-inspired code editor style, including its font, syntax highlighting and colors.
+
+Verify and improve:
+- Run and Submit functionality.
+- Code formatting.
+- Automatic indentation.
+- Reset functionality.
+- Saved code drafts.
+- Scratchpad functionality.
+- Output and error panels.
+- Test-case results.
+- Multi-file support where relevant.
+
+For backend-specific exercises, show relevant request and response information, including HTTP status codes, headers and response bodies.
+
+Use real execution wherever supported. Clearly distinguish simulated demonstrations from real execution.
+
+### 5. Progress and navigation
+
+The existing module navigation and local progress tracking are working. Preserve these features.
+
+Ensure that:
+- Progress persists after refreshing.
+- Users can resume their last lesson.
+- Users can freely revisit or access lessons.
+- Code drafts are saved independently for each lesson.
+- Guided example matching is not incorrectly counted as a verified coding submission.
+
+### 6. UI and UX
+
+Preserve the current dark, pixel-art-inspired website theme and follow the reference screenshots provided in the project folder.
+
+Improve readability, spacing, responsive layouts and editor usability where necessary.
+
+Avoid a complete redesign or unnecessary decorative elements.
+
+### 7. Comprehensive testing
+
+Review every Beginner lesson.
+
+For applicable exercises, test:
+- Reference solutions.
+- Alternative correct solutions.
+- Incorrect solutions.
+- Edge cases.
+- Syntax and runtime errors.
+- Execution timeouts.
+
+Test navigation, hints, code drafts, reset functionality and progress tracking.
+
+Do not mark a feature as completed unless it has been verified. Clearly report anything that cannot be tested.
+
+### 8. Scope restrictions
+
+Do NOT implement:
+- Intermediate or Advanced learning levels.
+- Independent Practice section.
+- Automated question generation.
+- Google authentication.
+- User dashboards.
+- Heatmaps or rating systems.
+- Additional programming languages.
+
+Focus entirely on making the Beginner learning experience complete, reliable and genuinely useful.
+
+### 9. Completion checkpoint
+
+Update PLAN.md and CHECKLIST.md.
+
+Provide a report containing:
+- Issues identified and fixed.
+- Curriculum improvements.
+- Code execution architecture.
+- Lesson-by-lesson testing results.
+- Remaining limitations.
+- Recommended next steps.
+
+no need to test by using the computer it cost too much tokens 
+STOP after completing this milestone and wait for my explicit approval.
+
+4.
+
+The Beginner learning phase is now complete. Proceed to the next milestone: Intermediate Backend Development using JavaScript/Node.js.
+
+Read the existing PLAN.md, CHECKLIST.md, curriculum and project architecture before making changes.
+
+### 1. Research and curriculum
+
+Follow the previously researched backend development roadmaps and approved curriculum.
+
+Review the completed Beginner curriculum and determine the appropriate progression into Intermediate backend development.
+
+Research additional reputable resources if necessary to ensure comprehensive coverage.
+
+Organize the Intermediate curriculum into structured modules and lessons with gradually increasing complexity.
+
+Avoid repeating Beginner concepts unless they are necessary for introducing more complex applications.
+
+### 2. Practical learning experience
+
+Intermediate lessons must require more independent thinking and coding than Beginner lessons.
+
+Focus on realistic backend engineering scenarios rather than generic JavaScript or DSA exercises.
+
+Each lesson should include:
+- Concise conceptual explanations.
+- Real-world applications.
+- Practical coding examples.
+- Hands-on coding tasks.
+- Progressive hints.
+- Automated test cases.
+- Solution explanations.
+- Common mistakes and edge cases.
+
+Gradually reduce the amount of starter code and guidance.
+
+Include exercises that require learners to implement complete backend features, debug existing systems and work with multiple files where appropriate.
+
+Include a capstone project that combines the major concepts covered at this level.
+
+### 3. Code execution and validation
+
+Reuse the existing code editor and execution infrastructure.
+
+Ensure that:
+- Learner code is actually executed in an isolated environment.
+- Tests evaluate program behavior rather than source-code matching.
+- Multiple correct implementations are accepted.
+- Exercises include meaningful edge cases.
+- Error messages and test results provide useful feedback.
+
+Extend the execution infrastructure only where required by the Intermediate curriculum.
+
+### 4. Learning section integration
+
+Integrate the Intermediate level into the existing Learning section.
+
+Users should be able to:
+- Switch between Beginner and Intermediate levels.
+- View module-wise and level-wise progress.
+- Access individual lessons freely.
+- Resume their learning.
+- Save code drafts independently for each lesson.
+
+Preserve all existing Beginner lessons, functionality and saved progress.
+
+Design the level navigation so that Advanced and additional technology stacks can be integrated later.
+
+### 5. Design requirements
+
+Preserve the existing website theme and visual identity.
+
+Continue using the LeetCode-inspired editor typography, syntax highlighting and code colors.
+
+Reuse existing components instead of creating inconsistent layouts for new lessons.
+
+### 6. Testing
+
+Do not use Computer Use, browser automation or GUI-testing agents during this milestone.
+
+Instead, rely on:
+- Unit tests.
+- Integration tests.
+- Automated exercise validation.
+- Type checking.
+- Linting.
+- Production build verification.
+
+Test reference implementations, alternative correct implementations, incorrect solutions and relevant edge cases for every new exercise.
+
+Run existing regression tests to ensure Beginner functionality remains unaffected.
+
+Clearly report any visual or browser-related functionality that could not be verified.
+
+### 7. Scope restrictions
+
+Do NOT implement:
+- Advanced learning content.
+- Independent Practice section.
+- Automated weekly question generation.
+- Authentication.
+- Account dashboards.
+- Heatmaps or ratings.
+- Additional programming languages.
+- Major website-wide redesigns.
+
+Focus exclusively on completing the Intermediate learning phase.
+
+### 8. Completion checkpoint
+
+Update PLAN.md and CHECKLIST.md.
+
+Provide a final report containing:
+- Intermediate curriculum and modules added.
+- Number of lessons and exercises.
+- Important architectural changes.
+- Automated testing results.
+- Known limitations.
+- Recommended next milestone.
+
+STOP and wait for my explicit approval before starting Advanced backend development.

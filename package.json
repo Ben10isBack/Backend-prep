@@ -1,0 +1,45 @@
+{
+  "name": "bytetrail",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "dev": "node apps/api/server.ts --dev",
+    "start": "node apps/api/server.ts",
+    "build": "tsc --noEmit && vite build --configLoader native",
+    "test": "node --test --test-isolation=none tests/*.test.ts && node --test --test-isolation=none tests/components.test.mjs",
+    "test:load": "node tests/load.mjs",
+    "test:ui": "node tests/browser.mjs",
+    "trial": "node services/runner/server.ts --trial",
+    "worker": "node services/runner/server.ts",
+    "lint": "oxlint apps content grading packages services tests --deny-warnings"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "prettier": "3.9.10",
+    "lucide-react": "0.577.0",
+    "monaco-editor": "0.56.0",
+    "acorn": "8.18.0",
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.3.3",
+    "playwright": "1.49.1",
+    "@types/node": "25.4.0",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@types/express": "5.0.6",
+    "react-test-renderer": "19.2.6",
+    "oxlint": "1.98.0"
+  }
+}

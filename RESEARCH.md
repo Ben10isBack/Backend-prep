@@ -1,0 +1,34 @@
+# ByteTrail learning path research
+
+Reviewed 17 December 2026 for the [curriculum proposal](CURRICULUM.md). The audience already writes basic JavaScript. The question is how quickly a learner can make a meaningful server change, verify it from a client's perspective and explain why it works.
+
+## What the sources suggest
+
+| Source | How it teaches backend development | Decision for ByteTrail |
+| --- | --- | --- |
+| [roadmap.sh Backend](https://roadmap.sh/backend) | Connects language tooling, relational CRUD, APIs, version control, identity and scaling. Its beginner guidance introduces databases early. | Use the breadth as a coverage check. Start with a visible HTTP exchange so the need for storage is concrete. Introduce package and Git context in the course of changing the service. |
+| [MDN server-side first steps](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/First_steps) and [Node HTTP anatomy](https://nodejs.org/learn/http/anatomy-of-an-http-transaction) | MDN follows a dynamic request before explaining frameworks. Node exposes the method, URL, headers, streams and response lifecycle. | Begin with a working server and a request inspector. Let learners change one response, then trace it. Provide the server bootstrap and postpone stream internals. |
+| [The Odin Project NodeJS](https://www.theodinproject.com/paths/full-stack-javascript/courses/nodejs) | Moves through Node debugging, Express, project work, PostgreSQL, APIs and tests. | Keep the project milestones and relational model. Use one domain to reduce setup and context changes. Start checking behavior in lesson one. |
+| [University of Helsinki, Full Stack Open](https://fullstackopen.com/en/part3/node_js_and_express/) · [persistence](https://fullstackopen.com/en/part3/saving_data_to_mongo_db/) · [backend tests](https://fullstackopen.com/en/part4/testing_the_backend/) | Develops a service in stages, adds MongoDB and exercises the whole application through HTTP with a separate test environment. | Preserve the same public contract as storage changes. Provide seeded, disposable data. Choose one relational path for this level to keep the focus on backend behavior. |
+| [freeCodeCamp backend and APIs](https://www.freecodecamp.org/learn/back-end-development-and-apis) | Uses many small, passable tasks around npm, Node, Express and database-backed services. | Make each lesson independently runnable with a visible goal. Group package concepts around imports and execution, then require a multi-request capstone to check transfer. |
+| [Harvard CS50 SQL](https://cs50.harvard.edu/sql/) | Starts with querying and relationships before designing tables, writing data, optimizing and scaling. | Read seeded rows first. Connect keys and constraints to a ticket, then implement writes. Keep indexing strategy and operations for later levels. |
+| [IES practice guide, recommendation 2](https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20072004.pdf#page=20) | Reviews evidence for alternating worked examples with learner problem solving in domains such as mathematics and science. | Adapt that pattern to a runnable demonstration followed by a related edit. Gradually remove hints from the initial view. Its effectiveness for this course still needs learner testing. |
+| [AWS Builders' Library on retries](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) and [Google SRE book](https://sre.google/sre-book/table-of-contents/) | Discuss dependencies that fail partially, overload, monitoring and incident response. | Introduce a failed dependency in a single request first. Revisit failure across multiple services only after learners can operate one service. |
+
+## Why this sequence
+
+1. **Make HTTP visible first.** A learner can diagnose a wrong status or body before understanding framework conventions. Keep the raw Node portion short. When Express appears, show what work it takes over.
+2. **Separate request bugs from storage bugs.** In-memory data allows learners to isolate routing, validation and state transitions. Demonstrate data disappearing on restart before introducing persistence. A database-first course would front-load a second toolchain.
+3. **Distinguish receiving feedback from writing tests.** Supply executable examples and checks immediately. Ask learners to author their own regression test after they have seen a real failure. Repeat the contract against SQLite to show why that test matters.
+4. **Give errors a job in the story.** Invalid input must leave the queue unchanged. A rejected lookup must end the request safely. Duplicate writes must respect constraints. Teach each safeguard when its absence has an observable consequence.
+5. **Test independent transfer.** The final task adds a new rule spanning HTTP, business logic and storage. A learner who only memorized individual handlers should need to revisit those decisions.
+
+This is a design judgment for ByteTrail. The sources describe different audiences and do not establish one optimal ordering. In a beginner pilot, observe the first unaided edit, the point where learners confuse route and data errors, and whether they can explain a failed capstone check. Revise the prerequisites or examples that cause repeated stalls.
+
+## Technical cross-checks
+
+- Use the [Node release table](https://nodejs.org/en/about/previous-releases) to select Node 26 LTS and pin a patched build at implementation. Check [built-in SQLite](https://nodejs.org/api/sqlite.html) and the [Node test runner](https://nodejs.org/learn/test-runner/introduction) against that build. Keep the SQL API surface small and verify behavior inside the sandbox.
+- Ground framework lessons in the Express guides for [routing](https://expressjs.com/en/guide/routing/) and [error handling](https://expressjs.com/en/guide/error-handling/). Compare the editor needs with [CodeMirror extensions](https://codemirror.net/docs/extensions/) and [Prettier standalone](https://prettier.io/docs/browser).
+- [Node's VM documentation](https://nodejs.org/api/vm.html) explicitly warns against using it to isolate untrusted code. [gVisor's security model](https://gvisor.dev/docs/architecture_guide/security/) relies on host resource controls. Its [network guide](https://gvisor.dev/docs/user_guide/networking/) describes retaining internal loopback with external networking disabled. Use [container hardening guidance](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html) and [resource controls](https://docs.docker.com/engine/containers/resource_constraints/) to inform the worker design. Verify effective limits on the chosen Linux host before enabling execution.
+
+All lesson names, scenarios, outcomes and checks in the proposal are original. These links support design decisions and technical review. No external lesson text, solutions or test suites are needed.
