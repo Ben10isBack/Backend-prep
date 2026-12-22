@@ -1,7 +1,1 @@
-node_modules/
-dist/
-.cache/
-*.log
-.env
-*.sqlite
-test-results/
+
