@@ -1,3 +1,4 @@
+import { sheetData, sheetSchema } from './sheetData.ts'
 import { clue } from './diagnostics.ts'
 import { openEngine } from '../../services/runner/sandbox/sqlite.mjs'
 import { definitions, fixture } from './data.ts'
@@ -29,9 +30,10 @@ export async function engine() {
   function execute(l: Exercise, n: number, sql: string, inspect?: string) {
     const db = new DB(':memory:')
     try {
-      const data = fixture(l.check ? [1, 0, 2, 3][n] : n)
+      const sheet = l.id.startsWith('Q')
+      const data = sheet ? sheetData(n) : fixture(l.check ? [1, 0, 2, 3][n] : n)
       for (const name of l.unit.tables) {
-        db.exec('CREATE TABLE ' + name + '(' + definitions[name] + ')')
+        db.exec('CREATE TABLE ' + name + '(' + (sheet ? sheetSchema : definitions)[name] + ')')
         for (const row of data[name])
           db.prepare('INSERT INTO ' + name + ' VALUES(' + row.map(() => '?').join(',') + ')').run(
             ...row,

@@ -1,7 +1,8 @@
+import { sheet } from '../../content/sql/sheet.ts'
 import { Worker } from 'node:worker_threads'
 import { catalog } from './catalog.ts'
 export function sqlAttempt(a: { id: string; mode: string; sql: string }, signal: AbortSignal) {
-  const lesson = catalog.find((l) => l.id === a?.id)
+  const lesson = (a?.id?.[0] === 'Q' ? sheet : catalog).find((l) => l.id === a?.id)
   if (
     !lesson ||
     lesson.reading ||

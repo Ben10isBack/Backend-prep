@@ -1,3 +1,5 @@
+import { SqlTabs, Sheet } from './SqlSheet'
+import { sheet } from '../../content/sql/sheet.ts'
 import { needsReview, solved } from './SqlAssessment'
 import { Reading } from './SqlReading'
 import { useState } from 'react'
@@ -10,7 +12,8 @@ import './sql.css'
 const url = (id: string) => '#/sql/' + id
 export default function Sql({ hash, size }: { hash: string; size: number }) {
   const id = hash.split('/')[2] || ''
-  const lesson = catalog.find((l) => l.id === id)
+  if (id === 'practice') return <Sheet />
+  const lesson = (id.startsWith('Q') ? sheet : catalog).find((l) => l.id === id)
   if (lesson?.reading) return <Reading key={id} l={lesson} />
   if (lesson) return <Workspace key={id} lesson={lesson} size={size} />
   return <Outline key={id} id={id} />
@@ -60,6 +63,7 @@ function Outline({ id }: { id: string }) {
         catalog[0])
   return (
     <main className="sq sqHome">
+      <SqlTabs />
       <section className="sqHero">
         <div>
           <small>

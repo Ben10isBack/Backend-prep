@@ -1,3 +1,5 @@
+import { sheet } from '../../content/sql/sheet.ts'
+import { sheetSchema } from '../../grading/sql/sheetData.ts'
 import { Assessment, FollowUps, solved } from './SqlAssessment'
 import { Dialects, reasoning } from './SqlGuide'
 import { Lab } from './SqlLabs'
@@ -74,13 +76,16 @@ async function request<T>(id: string, mode: string, sql = '', signal?: AbortSign
   return data
 }
 export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number }) {
+  const practice = l.id.startsWith('Q')
+  const list = practice ? sheet : catalog
+  const label = practice ? 'Problem' : 'Lesson'
   const [state, put] = useState(() => record(l.id))
   const [sample, load] = useState<Preview>()
   const [error, fail] = useState('')
   const [busy, run] = useState('')
   const [result, show] = useState<Result>()
   const [full, expand] = useState(false)
-  const [pane, tab] = useState('Lesson')
+  const [pane, tab] = useState(label)
   const [hint, reveal] = useState(0)
   const [split, resize] = useState(43)
   const [retry, refresh] = useState(0)
@@ -93,10 +98,10 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
   const draft = state.draft ?? ''
   const id = l.id,
     unit = l.unit
-  const [question, a, b, correct, why] = checks[unit.id]
+  const [question, a, b, correct, why] = checks[unit.id] ?? checks.S01
   const [, recheck] = useState(0)
-  const idx = catalog.indexOf(l),
-    next = catalog[idx + 1]
+  const idx = list.indexOf(l),
+    next = list[idx + 1]
   const live = useRef(state)
   function update(delta: Saved) {
     const v = { ...live.current, ...delta }
@@ -112,7 +117,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
   }
   useEffect(() => {
     const ctrl = new AbortController()
-    save('last', id)
+    save(practice ? 'practiceLast' : 'last', id)
     request<Preview>(id, 'preview', '', ctrl.signal)
       .then(load)
       .catch((e) => {
@@ -121,7 +126,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
     return () => ctrl.abort()
   }, [id, retry])
   function jump(name: string) {
-    if (name === 'Lesson' || name === 'Tables') {
+    if (name === label || name === 'Tables') {
       tab(name)
       reader.current?.scrollTo(0, 0)
     }
@@ -179,7 +184,9 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
       }}
     >
       <div className="sqHead">
-        <a href={'#/sql/' + unit.id}>← SQL path</a>
+        <a href={'#/sql/' + (practice ? 'practice' : unit.id)}>
+          ← {practice ? 'All SQL questions' : 'SQL path'}
+        </a>
         <span>
           {id} · {unit.title}
         </span>
@@ -189,7 +196,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
         </button>
       </div>
       <div className="sqTools sqJump">
-        {['Lesson', 'Tables', 'Editor', 'Results'].map((t) => (
+        {[label, 'Tables', 'Editor', 'Results'].map((t) => (
           <button key={t} aria-pressed={pane === t} onClick={() => jump(t)}>
             {t}
           </button>
@@ -202,7 +209,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
       >
         <section ref={reader} className="sqPane sqReader">
           <div className="sqTools sqTabs">
-            {['Lesson', 'Tables'].map((t) => (
+            {[label, 'Tables'].map((t) => (
               <button key={t} aria-pressed={pane === t} onClick={() => jump(t)}>
                 {t}
               </button>
@@ -212,7 +219,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
           {pane === 'Tables' ? (
             <>
               <h2>Database schema</h2>
-              {unit.tables.length > 1 && (
+              {!practice && unit.tables.length > 1 && (
                 <pre>
                   {(
                     {
@@ -228,16 +235,25 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
               {Object.entries(sample?.tables ?? {}).map(([name, grid]) => (
                 <details key={name} open>
                   <summary>{name}</summary>
-                  <pre>{definitions[name]}</pre>
+                  <pre>{practice ? sheetSchema[name] : definitions[name]}</pre>
                   <Table grid={grid} />
                 </details>
               ))}
-              <a href={'#/module/' + unit.link}>Related backend module →</a>
+              {practice ? (
+                <a href={'#/sql/' + unit.link}>Review related lesson →</a>
+              ) : (
+                <a href={'#/module/' + unit.link}>Related backend module →</a>
+              )}
             </>
           ) : (
             <>
               <small>
-                {l.check ? 'MODULE CHECK' : 'LESSON'} · {id}
+                {practice
+                  ? ['EASY', 'MEDIUM', 'HARD'][unit.level]
+                  : l.check
+                    ? 'MODULE CHECK'
+                    : 'LESSON'}{' '}
+                · {id}
               </small>
               <h1>{l.title}</h1>
               <Assessment l={l} changed={() => recheck((x) => x + 1)} />
@@ -272,15 +288,28 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
                   <small>2 / 2 · {state.pass ? 'SQL PASSED' : 'SUBMIT YOUR SQL'}</small>
                 </div>
               )}
-              {!l.check && (
+              {!practice && !l.check && (
                 <>
                   <p>{l.concept}</p>
                   <Lab l={l} />
                   {sample && <Walk steps={sample.steps} lesson={l} />}
                 </>
               )}
-              <h3>{l.check ? 'Your challenge' : 'Your turn'}</h3>
+              {!practice && <h3>{l.check ? 'Your challenge' : 'Your turn'}</h3>}
               <p>{l.task}</p>
+              {practice && (
+                <>
+                  <div className="sqTools">
+                    <button onClick={() => jump('Tables')}>View sample tables</button>
+                    <a href={'#/sql/' + unit.link}>Review lesson →</a>
+                  </div>
+                  {unit.tables.map((name) => (
+                    <pre key={name}>
+                      {name} ({sheetSchema[name]})
+                    </pre>
+                  ))}
+                </>
+              )}
               <small>
                 {l.inspect
                   ? 'Checked after execution'
@@ -326,15 +355,19 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
                   <p>{l.concept}</p>
                 </>
               )}
-              <details>
-                <summary>Interview corner</summary>
-                <p>{l.question}</p>
-                <details>
-                  <summary>Compare reasoning</summary>
-                  <p>{l.answer}</p>
-                </details>
-              </details>
-              <FollowUps l={l} />
+              {!practice && (
+                <>
+                  <details>
+                    <summary>Interview corner</summary>
+                    <p>{l.question}</p>
+                    <details>
+                      <summary>Compare reasoning</summary>
+                      <p>{l.answer}</p>
+                    </details>
+                  </details>
+                  <FollowUps l={l} />
+                </>
+              )}
               <Dialects />
               {id === 'S04.3' && (
                 <details>
@@ -378,9 +411,9 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
                 </details>
               )}
               <div className="sqHead">
-                {idx > 0 && <a href={'#/sql/' + catalog[idx - 1].id}>← Previous</a>}
-                <a href={'#/sql/' + (next?.id ?? '')}>
-                  {next ? 'Next · ' + next.id : 'Finish course'} →
+                {idx > 0 && <a href={'#/sql/' + list[idx - 1].id}>← Previous</a>}
+                <a href={'#/sql/' + (next?.id ?? (practice ? 'practice' : ''))}>
+                  {next ? 'Next · ' + next.id : practice ? 'All SQL questions' : 'Finish course'} →
                 </a>
               </div>
             </>
@@ -521,14 +554,19 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
                       className="chip"
                       onClick={() => {
                         expand(false)
-                        jump('Lesson')
+                        jump(label)
                       }}
                     >
                       Complete knowledge check ↑
                     </button>
                   ) : (
-                    <a href={'#/sql/' + (next?.id ?? '')}>
-                      {next ? 'Continue · ' + next.title : 'Finish course'} →
+                    <a href={'#/sql/' + (next?.id ?? (practice ? 'practice' : ''))}>
+                      {next
+                        ? 'Continue · ' + next.title
+                        : practice
+                          ? 'All SQL questions'
+                          : 'Finish course'}{' '}
+                      →
                     </a>
                   ))}
               </>
