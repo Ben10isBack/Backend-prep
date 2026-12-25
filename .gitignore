@@ -5,3 +5,13 @@ dist/
 .env
 *.sqlite
 test-results/
+
+# Local design references, prototype and past task notes
+/theme/Screenshot *.png
+/archive/pre-module-scope/
+/instructions.txt
+
+# Local environment overrides
+.env.*
+!.env.example
+!.env.sample

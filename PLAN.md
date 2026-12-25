@@ -12,7 +12,7 @@ Learners can switch levels in the course outline and open any lesson workspace. 
 
 ## Visual direction
 
-All six PNGs in `theme/` were inspected. Their shared language is a compact terminal with a slim dark title bar, generous black space, monospaced text, square edges, fine separators, amber prompts and occasional bright green highlights. The following are proposed adaptations.
+The six original design references share a compact terminal with a slim dark title bar, generous black space, monospaced text, square edges, fine separators, amber prompts and occasional bright green highlights. The following are proposed adaptations.
 
 | Screenshot suffix | Visual observation | Learning use |
 | --- | --- | --- |

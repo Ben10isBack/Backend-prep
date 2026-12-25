@@ -63,4 +63,4 @@ The API accepts uncompressed JSON up to 104 KiB including escaped characters. It
 - `apps/web` contains the React interface, Monaco integration and progress adapter. `apps/api` validates attempts and serves the public course projection.
 - `content/node-js/` contains all three levels. `grading/node-js/` contains the public projection, private scenarios and alternate solutions. `/api/catalog` lists all three levels. `/api/course` retains the Beginner view.
 - `services/runner/sandbox` owns local execution. `services/runner/driver.mjs` supplies the HTTP and database fixtures. `packages/contracts` defines shared types and input checks.
-- `archive/pre-module-scope` preserves earlier prototype materials. The active app serves only the built client and API.
+- `content/practice` contains the problem catalog. `grading/practice` contains the scenarios and reference solutions.
