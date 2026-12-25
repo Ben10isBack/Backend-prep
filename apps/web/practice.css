@@ -1,0 +1,327 @@
+nav .learn {
+  display: inline-flex;
+  margin-left: 0;
+}
+nav .learn:not([aria-current]) {
+  color: var(--muted);
+}
+nav .learn:not([aria-current]):after {
+  display: none;
+}
+nav .learn:hover {
+  color: var(--orange);
+}
+.practice .prHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding: 28px 34px;
+  border-bottom: 1px solid var(--edge);
+}
+.prHero small {
+  color: var(--mint);
+  letter-spacing: 1.5px;
+  font-size: 12px;
+}
+.prHero h1 {
+  width: 210px;
+  margin: 12px 0;
+}
+.prHero h1 svg {
+  width: 100%;
+}
+.prHero span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.prHero strong {
+  color: var(--orange);
+}
+.prMeters {
+  width: 52%;
+  display: grid;
+  gap: 16px;
+}
+.prMeters > div {
+  display: grid;
+  grid-template-columns: 66px 1fr 63px;
+  gap: 14px;
+  align-items: center;
+  font-size: 14px;
+}
+.prMeters span {
+  text-align: right;
+  color: var(--ink);
+}
+.prMeters div div {
+  display: flex;
+  gap: 3px;
+}
+.prMeters i {
+  height: 12px;
+  background: #313d3a;
+  flex: 1;
+}
+.prMeters i.filled {
+  background: currentColor;
+}
+.practice .Hard {
+  color: #ff8982;
+}
+.practice .Medium {
+  color: var(--orange);
+}
+.practice .Easy {
+  color: var(--mint);
+}
+.prHeading,
+.prPager,
+.prOptions,
+.prOptions label,
+.prTools label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prHeading {
+  justify-content: space-between;
+  margin: 28px 0 16px;
+}
+.prHeading h2 {
+  scroll-margin-top: 16px;
+  font-size: 22px;
+}
+.prHeading .primary {
+  font-size: 13px;
+  gap: 9px;
+  padding: 10px 14px;
+}
+.prTools {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.3fr 1.05fr;
+  gap: 9px;
+  font-size: 14px;
+}
+.prTools label,
+.practice select,
+.prPager button,
+.prOptions button {
+  border: 1px solid #39403f;
+  background: var(--panel);
+  padding: 9px 11px;
+  min-width: 0;
+  border-radius: 3px;
+}
+.prTools label,
+.prOptions,
+.prNote,
+.prFormat,
+.prLabels,
+.prRow svg {
+  color: var(--muted);
+}
+.prTools input {
+  color: var(--ink);
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.prTools input::placeholder {
+  color: var(--muted);
+}
+.prOptions {
+  font-size: 13px;
+  flex-wrap: wrap;
+  margin: 13px 0 18px;
+  gap: 10px 18px;
+}
+.prOptions label:first-of-type {
+  margin-left: auto;
+}
+.prOptions button,
+.prOptions select {
+  padding: 4px 8px;
+  color: var(--ink);
+}
+.prOptions button:last-child {
+  color: var(--orange);
+  border: none;
+  background: none;
+}
+.prOptions input {
+  accent-color: var(--orange);
+  margin: 0;
+}
+.prNote {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.prList {
+  border: 1px solid var(--edge);
+  background: #0e1111;
+}
+.prRow {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  grid-template-columns: 44px 56px 1fr 164px 97px 16px;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--edge);
+  padding: 15px 20px;
+  font-size: 14px;
+}
+.prRow svg:first-child {
+  justify-self: center;
+}
+.prRow .green {
+  color: var(--mint);
+}
+.prRow .accent {
+  color: var(--orange);
+}
+.prRow:hover {
+  background: #161d1b;
+}
+.prName {
+  font-weight: bold;
+  font-size: 15px;
+}
+.prName small {
+  display: block;
+  font-weight: normal;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.prLabels {
+  background: #171c1b;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 11px;
+  border: none;
+  padding-block: 12px;
+}
+.prEmpty {
+  padding: 40px 10px;
+  text-align: center;
+}
+.prPager {
+  justify-content: flex-end;
+  margin-top: 20px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.prPager small {
+  margin-right: auto;
+}
+.prPager button {
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+.prPager button[aria-current] {
+  color: var(--orange);
+  border-color: currentColor;
+}
+@media (max-width: 880px) {
+  .prTools {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .prTools label {
+    grid-column: 1/-1;
+  }
+  .prRow {
+    grid-template-columns: 22px 46px 1fr 74px 16px;
+    padding: 14px;
+  }
+  .prFormat,
+  .prLabels span:nth-child(4) {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  nav .guide span,
+  nav .learn svg {
+    display: none;
+  }
+  nav .guide svg {
+    display: block;
+  }
+  nav .settings {
+    padding-left: 10px;
+  }
+  .practice .prHero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+    gap: 20px;
+  }
+  .practice .prHero h1 {
+    width: 170px;
+  }
+  .prMeters {
+    width: 100%;
+    gap: 8px;
+  }
+  .prMeters > div {
+    gap: 6px;
+  }
+  .prTools {
+    grid-template-columns: repeat(2, 1fr);
+    font-size: 13px;
+  }
+  .prOptions {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .prHeading h2 {
+    font-size: 17px;
+  }
+  .prHeading .primary {
+    padding: 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .prLabels,
+  .prRow svg:last-child {
+    display: none;
+  }
+  button.prRow {
+    grid-template-columns: 18px 1fr auto;
+    gap: 6px 9px;
+    padding: 14px 12px;
+    font-size: 13px;
+  }
+  .prName {
+    grid-row: 2;
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .prPager small {
+    width: 100%;
+  }
+  .prPager {
+    justify-content: center;
+  }
+}
+@media (max-width: 470px) {
+  nav .logo svg {
+    display: none;
+  }
+  header nav {
+    gap: 14px;
+  }
+  nav .learn {
+    font-size: 13px;
+  }
+  .prHeading {
+    gap: 4px;
+  }
+  .prPager button {
+    width: 31px;
+  }
+}

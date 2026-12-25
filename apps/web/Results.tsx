@@ -44,6 +44,7 @@ type Props = {
   cancel: () => void
   editExercise: () => void
   back: () => void
+  check: string
   next: string
   last: boolean
   pitfall: string
@@ -63,6 +64,7 @@ export function Results({
   editExercise,
   back,
   next,
+  check,
   last,
   pitfall,
   observation,
@@ -152,9 +154,14 @@ export function Results({
             {report.passed && (
               <>
                 <p>{insight}</p>
-                <a className="accent resultLink" href={next}>
-                  {last ? 'Module overview' : 'Next lesson'} →
-                </a>
+                <div className="resultNav">
+                  <a className="accent resultLink" href={next}>
+                    {last ? 'Module overview' : 'Next lesson'} →
+                  </a>
+                  <a className="resultLink" href={check}>
+                    Take the module check →
+                  </a>
+                </div>
               </>
             )}
             {report.results.map((r, i) => (

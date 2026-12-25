@@ -1,17 +1,38 @@
+import { BackupPanel } from './BackupPanel'
 import './study.css'
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, BookOpenText, Settings2, Check, HardDrive, Minus, Plus } from 'lucide-react'
+import {
+  CodeXml,
+  BookOpen,
+  BookOpenText,
+  Settings2,
+  Check,
+  HardDrive,
+  Minus,
+  Plus,
+} from 'lucide-react'
 import type { Catalog } from '../../packages/contracts/index.ts'
 import { store, forLevel, visit, type Progress } from './progress'
-import { ModulePage, Outline, moduleUrl, url, runtime, home, resolveCourse } from './Course'
+import {
+  ModulePage,
+  Outline,
+  checkUrl,
+  moduleUrl,
+  url,
+  runtime,
+  home,
+  resolveCourse,
+} from './Course'
 import { LessonPage } from './Lesson'
 import { PixelText } from './Art'
 import { Modal } from './Modal'
 import './style.css'
+import { Practice } from './Practice'
 const { progress, save } = store
 function App({ courses }: Catalog) {
   const [hash, setHash] = useState(location.hash)
+  const practice = hash.split('?')[0] === '#/practice' || hash.startsWith('#/practice/')
   const [saved, setPrefs] = useState(progress)
   const course = resolveCourse(courses, hash, saved.level)
   const level = course.level!.id
@@ -19,7 +40,7 @@ function App({ courses }: Catalog) {
   const [problem, setProblem] = useState(false)
   const [modal, setModal] = useState('')
   const index = course.lessons.findIndex((l) => url(l) === hash)
-  const module = course.modules.find((m) => moduleUrl(m) === hash)
+  const module = course.modules.find((m) => moduleUrl(m) === hash || checkUrl(m) === hash)
   const update = (delta: Partial<Progress>) => setPrefs((p) => ({ ...p, ...delta }))
   useEffect(() => {
     const hashChange = () => {
@@ -39,10 +60,14 @@ function App({ courses }: Catalog) {
     save('progress', saved)
   }, [saved])
   useEffect(() => {
+    if (practice) {
+      document.title = 'Practice · ByteTrail'
+      return
+    }
     setPrefs((p) => visit(p, level, course.lessons[index]))
     document.title =
       (course.lessons[index]?.title || module?.title || 'Backend Development') + ' · ByteTrail'
-  }, [index, module, course, level])
+  }, [index, module, course, level, practice])
   return (
     <>
       <header>
@@ -51,13 +76,16 @@ function App({ courses }: Catalog) {
             <img src="/icon.svg" alt="" />
             <PixelText text="ByteTrail" />
           </a>
-          <a className="learn" href={home(course)}>
+          <a className="learn" aria-current={!practice ? 'page' : undefined} href={home(course)}>
             <BookOpen size={17} />
             Learn
           </a>
-          <button onClick={() => setModal('guide')} className="guide">
+          <a className="learn" href="#/practice" aria-current={practice ? 'page' : undefined}>
+            <CodeXml size={18} /> Practice
+          </a>
+          <button aria-label="Quick guide" onClick={() => setModal('guide')} className="guide">
             <BookOpenText size={17} />
-            Quick guide
+            <span>Quick guide</span>
           </button>
           <button className="settings" onClick={() => setModal('settings')} aria-label="Settings">
             <Settings2 size={19} />
@@ -69,8 +97,16 @@ function App({ courses }: Catalog) {
           Local storage unavailable. Copy your draft before leaving this page.
         </p>
       )}
-      {module ? (
-        <ModulePage course={course} prefs={prefs} module={module} />
+      {practice ? (
+        <Practice courses={courses} id={hash.split('?')[0].split('/')[2]} fontSize={prefs.size} />
+      ) : module ? (
+        <ModulePage
+          course={course}
+          prefs={prefs}
+          module={module}
+          courses={courses}
+          focusCheck={hash === checkUrl(module)}
+        />
       ) : index < 0 ? (
         <Outline courses={courses} course={course} prefs={prefs} />
       ) : (
@@ -84,30 +120,43 @@ function App({ courses }: Catalog) {
       )}
       {modal === 'guide' && (
         <Modal title="Quick guide" close={() => setModal('')}>
-          <p>
-            Choose a level and open any lesson. Change the handler, choose a sample request and
-            press Run to inspect the response.
-          </p>
-          <h3>{runtime(course.live)}</h3>
-          {course.live ? (
-            <p>The isolated Node worker runs your code.</p>
-          ) : (
+          {practice ? (
             <p>
-              QuickJS runs your JavaScript inside WebAssembly with a four-second job limit. Node and
-              Express handle local requests through a restricted adapter. SQL exercises use SQLite.
-              The file reader, dependencies and test helpers are simulated. Only lesson files and
-              supplied APIs are available.
+              Search by title or number. Select multiple topics to include problems from any of
+              them. Random unsolved picks from the filtered list. Open a workspace to draft a
+              solution and visit its Learn module. Run checks one example. Submit checks the entire
+              suite. Use Interview mode for a fresh timed attempt or open submission history to
+              review earlier work.
             </p>
+          ) : (
+            <>
+              <p>
+                Choose a level or use Find a lesson to search all levels. Edit the code, select a
+                sample and press Run to inspect the response.
+              </p>
+              <h3>{runtime(course.live)}</h3>
+              {course.live ? (
+                <p>The isolated Node worker runs your code.</p>
+              ) : (
+                <p>
+                  QuickJS runs your JavaScript inside WebAssembly with a four-second job limit. Node
+                  and Express handle local requests through a restricted adapter. SQL exercises use
+                  SQLite. The file reader, dependencies and test helpers are simulated. Only lesson
+                  files and supplied APIs are available.
+                </p>
+              )}
+              <p>
+                Submit checks every case. A passing submission saves completion. Try the sample
+                cases in Scratchpad without changing your saved exercise. Only Exercise can be
+                submitted.
+              </p>
+              <p>
+                Explore the step-by-step trace, predict an outcome and explain it in the Interview
+                corner. Open a module title to take its check. Missed questions appear in the
+                revision planner on the course page.
+              </p>
+            </>
           )}
-          <p>
-            Submit checks every case. A passing submission saves completion. Try the sample cases in
-            Scratchpad without changing your saved exercise. Only Exercise can be submitted.
-          </p>
-          <p>
-            Explore the step-by-step trace, predict an outcome and explain it in the Interview
-            corner. Open a module title to take its check. Missed questions appear in the revision
-            planner on the course page.
-          </p>
           <p>Drafts and progress are stored in this browser. Clearing site data removes them.</p>
           <button className="primary" onClick={() => setModal('')}>
             Got it <Check size={16} />
@@ -137,6 +186,7 @@ function App({ courses }: Catalog) {
             </div>
           </div>
           <pre style={{ fontSize: prefs.size }}>res.writeHead(200).end()</pre>
+          <BackupPanel />
           <h3>Keyboard shortcuts</h3>
           <p>
             Ctrl / Cmd + Enter · Run sample

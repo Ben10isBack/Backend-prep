@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { type Course, type Files, type Mode, type Report } from '../../packages/contracts/index.ts'
 import { Modal } from './Modal'
-import { url, moduleUrl, runtime, home } from './Course'
+import { RelatedProblems, url, moduleUrl, checkUrl, runtime, home } from './Course'
 import { Results } from './Results'
 import { type Progress, credit, key, store } from './progress'
 const { previous, readDraft, save } = store
@@ -50,6 +50,7 @@ export function LessonPage({
   const [oldDraft] = useState(() => previous(l))
   const [files, setFiles] = useState(() => readDraft(l))
   const [file, setFile] = useState(Object.keys(l.files)[0])
+  const [fresh, restart] = useState(0)
   const [hint, setHint] = useState(0)
   const [sample, setSample] = useState(0)
   const [report, setReport] = useState<Report>()
@@ -225,6 +226,9 @@ export function LessonPage({
               ))}
             </details>
           )}
+          <a className="mobile-only moduleBack" href={moduleUrl(module)}>
+            {module.title} →
+          </a>
           <p>{l.intro}</p>
           <p className="concept">{l.concept}</p>
           {capstones.includes(module.id) && (
@@ -321,6 +325,38 @@ export function LessonPage({
             <p>{l.mistake}</p>
           </details>
           <div className="hintbox">
+            {!demo && store.history(l).help && (
+              <button
+                onClick={() => {
+                  clear()
+                  store.startFresh(l, files)
+                  restart(fresh + 1)
+                  setFiles(l.files)
+                  setHint(0)
+                  setFile(Object.keys(l.files)[0])
+                  setPane('Code')
+                }}
+              >
+                Start fresh without hints
+              </button>
+            )}
+            {!demo && store.prior(l) && (
+              <details
+                key={fresh}
+                onToggle={(event) => {
+                  if (event.currentTarget.open) save('hint.' + key(l), true)
+                }}
+              >
+                <summary>Previous draft · opening counts as a hint</summary>
+                {Object.entries(store.prior(l)!).map(([name, code]) => (
+                  <pre key={name}>
+                    {name}
+                    {'\n'}
+                    {code}
+                  </pre>
+                ))}
+              </details>
+            )}
             {l.hints.slice(0, hint).map((text, j) => (
               <p key={j}>
                 <b>Hint {j + 1}</b> {text}
@@ -351,10 +387,15 @@ export function LessonPage({
               </h3>
               <p>{guides[l.id][4]}</p>
               <p>{l.insight}</p>
-              <a className="accent" href={moduleUrl(module)}>
-                Take the module check →
-              </a>
+              <RelatedProblems id={module.id} />
             </>
+          )}
+          {(wasPassed ||
+            store.history(l).review === 'review' ||
+            lessons[index + 1]?.moduleId !== module.id) && (
+            <a className="accent checkLink" href={checkUrl(module)}>
+              Take the module check →
+            </a>
           )}
           <div className="bar bottom">
             <button className="mobile-only primary" onClick={() => setPane('Code')}>
@@ -409,7 +450,7 @@ export function LessonPage({
           </div>
           <Suspense fallback={<p className="editor note">Loading editor…</p>}>
             <Editor
-              key={file + demo}
+              key={file + demo + fresh}
               value={source[file]}
               size={prefs.size}
               onChange={(s) => edit({ ...source, [file]: s })}
@@ -469,6 +510,7 @@ export function LessonPage({
           editExercise={editExercise}
           back={() => setPane('Code')}
           next={next}
+          check={checkUrl(module)}
           last={last}
           observation={observations[l.id] ?? l.example}
           pitfall={l.mistake}

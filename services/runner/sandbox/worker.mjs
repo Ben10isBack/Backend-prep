@@ -308,10 +308,17 @@ function engine(ctx, entry, logs) {
 }
 const results = []
 for (const [n, entry] of cases.entries()) {
-  const ctx = Q.newContext()
+  let ctx = Q.newContext()
   try {
     const logs = []
     const adapter = engine(ctx, entry, logs)
+    if (typeof id === 'string' && id.startsWith('practice/'))
+      adapter.reload = () => {
+        const old = ctx
+        ctx = Q.newContext()
+        old.dispose()
+        return engine(ctx, entry, logs).fn
+      }
     const actual = await scenario(id, adapter.fn, entry, 'case' + n, logs, adapter)
     if (adapter.error) throw adapter.error
     if (id === 4) for (const item of actual) item.asyncRead = adapter.asyncRead

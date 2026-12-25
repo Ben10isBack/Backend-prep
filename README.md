@@ -21,7 +21,8 @@ The default setup needs one service. The API accepts loopback hostnames and chec
 - `npm run build` type-checks TypeScript and bundles the frontend with Vite.
 - `npm test` runs the API, sandbox, native fixture, progress and browser-free React tests. The negative tests intentionally run bounded loops. Allow a few minutes.
 - `npm run test:load` runs an optional two-minute test against a new loopback server. It checks two simultaneous attempts per lesson and times course reads during execution. Leave `BYTETRAIL_TOKEN` unset.
-- `npm run test:ui` is a separate Playwright smoke test requiring Chrome and permission to launch it. It was not run during this milestone.
+- `npm run test:ui` is a separate Playwright smoke test requiring Chrome and permission to launch it. It covers desktop and mobile lesson controls, checks, downloads and labs.
+- `node tests/audit.mjs` checks all level, module, module-check and lesson routes at 320, 390, 768 and 1366 pixels in Chrome.
 
 If an older tab still shows Check draft or an offline banner, restart the project server after building and refresh that tab. For a configured native worker that is down, fix the worker connection or remove the optional token and restart the local API. The API refuses a configured but unavailable worker.
 
@@ -30,6 +31,8 @@ If an older tab still shows Check draft or an offline banner, restart the projec
 Try the [event loop simulator](http://127.0.0.1:5173/#/module/02), [middleware debugger](http://127.0.0.1:5173/#/module/05), [joined tables](http://127.0.0.1:5173/#/module/06) and [cache simulator](http://127.0.0.1:5173/#/module/I06) below the lesson lists. Each lab is also available in the corresponding lesson. These local models reset when you leave and do not affect submissions or drafts.
 
 ## Learning workflow
+
+Use **Find a lesson** on the course page to search the three levels by title, ID or concept. Links to module checks end in `/check` and open the questions directly. Partial answers persist per lesson revision in this browser. Retrying a check resets the current answers while leaving revision reminders in place until answered correctly. Checks never grant exercise credit.
 
 Choose Beginner, Intermediate or Advanced on the learning path. Direct links work at every level. Each level remembers its own last visit. Open any module and lesson. Inspect the starter, run a sample and compare the input with the observed output. **Run in scratchpad** uses a temporary editable experiment. Some experiments illustrate a failure. Switch to **Exercise** to work on the saved draft. **Run** executes one sample. **Submit** runs every case. Only a successful full exercise submission grants completion.
 

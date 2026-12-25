@@ -1,3 +1,5 @@
+import { executePractice } from '../../grading/practice/execute.ts'
+import { practice, editorial } from '../../grading/practice/index.ts'
 import express from 'express'
 import { resolve } from 'node:path'
 import { execute } from '../../services/runner/sandbox/run.ts'
@@ -66,73 +68,100 @@ export function createApp() {
     const tracks = courses(live)
     res.json(req.path === '/api/course' ? tracks[0] : { courses: tracks })
   })
+  app.get('/api/practice', (_req, res) => {
+    res.json({ problems: practice.catalog })
+  })
+  app.get('/api/practice/:id/solution', (req, res) => {
+    const answer = editorial(req.params.id)
+    if (!answer) return res.status(404).json({ message: 'Solution unavailable.' })
+    res.json(answer)
+  })
+  app.get('/api/practice/:id', (req, res) => {
+    const problem = practice.problem(req.params.id)
+    if (!problem) return res.status(404).json({ message: 'Problem unavailable.' })
+    res.json(problem)
+  })
   const counts = new Map<string, number>()
   let minute = 0
-  app.post('/api/attempt', express.json({ limit: '104kb', inflate: false }), async (req, res) => {
-    const start = Date.now(),
-      ip = req.ip || 'local'
-    if (Math.floor(start / 60000) !== minute) {
-      minute = Math.floor(start / 60000)
-      counts.clear()
-    }
-    counts.set(ip, (counts.get(ip) || 0) + 1)
-    if (counts.get(ip)! > 60 || counts.size > 2048)
-      return res
-        .set('Retry-After', String(60 - (Math.floor(start / 1000) % 60)))
-        .status(429)
-        .json({ message: 'Too many requests. Try again in a minute.' })
-    const a: Attempt = req.body
-    const id = lessons.findIndex((l) => l.id === a?.id)
-    try {
-      validate(a, lessons[id])
-    } catch (e) {
-      return res.status(400).json({ message: (e as Error).message })
-    }
-    const mode = a.mode
-    let results: Result[], message: string
-    if (running >= 2)
-      return res
-        .set('Retry-After', '1')
-        .status(429)
-        .json({ message: 'Both execution slots are busy. Please retry.' })
-    const suite = scenarios[id]
-    const cases = mode === 'run' ? [suite.filter((s) => s.sample)[a.sample]] : suite
-    const controller = new AbortController()
-    res.once('close', () => controller.abort())
-    running++
-    try {
-      const inputs = job(id, a.files, cases)
-      const output = token
-        ? await worker('execute', { lesson: id, job: inputs, mode }, controller.signal)
-        : await execute(inputs, controller.signal)
-      results = grade(cases, output)
-    } catch (e) {
-      const detail = (e as Error).message
-      return res.status(token ? 503 : 422).json({
-        message: token
-          ? 'Node worker unavailable or execution exceeded a limit. Retry your draft.'
-          : detail,
-      })
-    } finally {
-      running--
-    }
-    const count = results.filter((r) => r.ok).length
-    message =
-      mode === 'run'
-        ? count
-          ? 'Sample passed'
-          : 'Sample failed'
-        : count === results.length
-          ? 'Lesson complete'
-          : count + ' of ' + results.length + ' checks passed'
-    res.json({
-      mode,
-      results,
-      message,
-      passed: mode === 'submit' && results.every((r) => r.ok),
-      ms: Date.now() - start,
-    } satisfies Report)
-  })
+  app.post(
+    ['/api/attempt', '/api/practice/attempt'],
+    express.json({ limit: '104kb', inflate: false }),
+    async (req, res) => {
+      const start = Date.now(),
+        ip = req.ip || 'local'
+      if (Math.floor(start / 60000) !== minute) {
+        minute = Math.floor(start / 60000)
+        counts.clear()
+      }
+      counts.set(ip, (counts.get(ip) || 0) + 1)
+      if (counts.get(ip)! > 60 || counts.size > 2048)
+        return res
+          .set('Retry-After', String(60 - (Math.floor(start / 1000) % 60)))
+          .status(429)
+          .json({ message: 'Too many requests. Try again in a minute.' })
+      const a: Attempt = req.body
+      const isPractice = req.path.toLowerCase().startsWith('/api/practice/')
+      let prepared: ReturnType<typeof practice.prepare> | undefined
+      const id = lessons.findIndex((l) => l.id === a?.id)
+      try {
+        if (isPractice) prepared = practice.prepare(a?.id, a)
+        else validate(a, lessons[id])
+      } catch (e) {
+        return res.status(400).json({ message: (e as Error).message })
+      }
+      const mode = a.mode
+      let results: Result[], message: string
+      if (running >= 2)
+        return res
+          .set('Retry-After', '1')
+          .status(429)
+          .json({ message: 'Both execution slots are busy. Please retry.' })
+      const controller = new AbortController()
+      res.once('close', () => controller.abort())
+      running++
+      try {
+        if (prepared) {
+          results = await executePractice(prepared, controller.signal)
+        } else {
+          const suite = scenarios[id]
+          const cases = mode === 'run' ? [suite.filter((s) => s.sample)[a.sample]] : suite
+          const inputs = job(id, a.files, cases)
+          const output = token
+            ? await worker('execute', { lesson: id, job: inputs, mode }, controller.signal)
+            : await execute(inputs, controller.signal)
+          results = grade(cases, output)
+        }
+      } catch (e) {
+        const detail = (e as Error).message
+        return res.status(token && !prepared ? 503 : 422).json({
+          message:
+            token && !prepared
+              ? 'Node worker unavailable or execution exceeded a limit. Retry your draft.'
+              : detail,
+        })
+      } finally {
+        running--
+      }
+      const count = results.filter((r) => r.ok).length
+      message =
+        mode === 'run'
+          ? count
+            ? 'Sample passed'
+            : 'Sample failed'
+          : count === results.length
+            ? prepared
+              ? 'Submission passed'
+              : 'Lesson complete'
+            : count + ' of ' + results.length + ' checks passed'
+      res.json({
+        mode,
+        results,
+        message,
+        passed: mode === 'submit' && results.every((r) => r.ok),
+        ms: Date.now() - start,
+      } satisfies Report)
+    },
+  )
   app.use('/api', (_req, res) => {
     res.status(404).json({ message: 'Unknown endpoint.' })
   })

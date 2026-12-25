@@ -79,7 +79,9 @@ export function createStore(storage: () => Pick<Storage, 'getItem' | 'setItem'>,
     const id = key(l)
     return {
       review: read('review.' + id),
-      help: read('hint.' + id) === true,
+      help:
+        read('hint.' + id) === true ||
+        (read('pass.' + id) === 'guided' && read('fresh.' + id) !== true),
       pass: read('pass.' + id),
       started: read(id) != null || read('visit.' + id) === true,
     }
@@ -87,15 +89,55 @@ export function createStore(storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   function recordPass(l: Lesson, files: Files) {
     const id = key(l)
     save('verified.' + id, files)
-    save('pass.' + id, history(l).help ? 'guided' : 'independent')
-    save('hint.' + id, false)
+    const prior = history(l)
+    const guided = prior.help || (prior.pass === 'guided' && read('fresh.' + id) !== true)
+    save('pass.' + id, guided ? 'guided' : 'independent')
+    save('fresh.' + id, false)
+    save('hint.' + id, guided)
+  }
+  function answers(items: Lesson[]): Record<string, boolean> {
+    const saved: Record<string, boolean> = {}
+    for (const l of items) {
+      const value = read('answer.' + key(l))
+      if (typeof value === 'boolean') saved[l.id] = value
+    }
+    return saved
+  }
+  function recordAnswer(l: Lesson, ok: boolean) {
+    save('answer.' + key(l), ok)
+    save('review.' + key(l), ok ? 'clear' : 'review')
+  }
+  function retry(items: Lesson[]) {
+    for (const l of items) save('answer.' + key(l), null)
   }
   function verified(l: Lesson): Files | undefined {
     const saved = read('verified.' + key(l))
     if (!saved || !Object.keys(l.files).every((name) => typeof saved[name] === 'string')) return
     return Object.fromEntries(Object.keys(l.files).map((name) => [name, saved[name]]))
   }
-  return { progress, readDraft, previous, save, history, recordPass, verified }
+  return {
+    progress,
+    readDraft,
+    previous,
+    save,
+    history,
+    recordPass,
+    startFresh(l: Lesson, files: Files) {
+      const id = key(l)
+      save('prior.' + id, files)
+      save('hint.' + id, false)
+      save('fresh.' + id, true)
+      save(id, l.files)
+    },
+    prior(l: Lesson): Files | undefined {
+      const files = read('prior.' + key(l))
+      if (files && Object.keys(l.files).every((k) => typeof files[k] === 'string')) return files
+    },
+    verified,
+    answers,
+    recordAnswer,
+    retry,
+  }
 }
 export const store = createStore(
   () => localStorage,

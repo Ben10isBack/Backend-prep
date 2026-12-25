@@ -504,6 +504,7 @@ pre {
   min-width: 0;
 }
 .reader {
+  overflow-wrap: anywhere;
   grid-row: span 2;
   padding: 26px;
   overflow: auto;
@@ -1202,5 +1203,124 @@ details summary {
 @media (min-width: 761px) {
   .outline:not(.modulePage) .hero p {
     max-width: 54%;
+  }
+}
+.studyTools {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.studyTools .study {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.studyTools .finder:not([open]) {
+  flex: 0 0 auto;
+}
+.studyTools .study[open] {
+  flex: 1 0 100%;
+}
+.finder summary svg {
+  vertical-align: middle;
+}
+.finder input {
+  display: block;
+  margin: 14px 0 6px;
+  padding: 10px;
+  width: 100%;
+  background: #090c0c;
+  color: var(--ink);
+  border: 1px solid #495552;
+  border-radius: 5px;
+}
+.finder small {
+  color: var(--muted);
+}
+.matches {
+  max-height: 42vh;
+  overflow: auto;
+  margin-top: 10px;
+}
+.matches a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.moduleForward {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 14px;
+  color: var(--orange);
+  margin: 24px 0;
+}
+.resultNav {
+  display: flex;
+  gap: 6px 22px;
+  flex-wrap: wrap;
+}
+.resultNav a {
+  margin: 4px 0 12px;
+}
+.review {
+  scroll-margin-top: 18px;
+}
+.moduleBack,
+.checkLink {
+  font-size: 13px;
+  padding: 10px 0;
+  color: var(--mint);
+}
+@media (max-width: 760px) {
+  .studyTools .study {
+    flex: 1 0 100%;
+    padding: 10px 12px;
+  }
+  .studyTools .finder:not([open]) {
+    flex: 1 0 100%;
+  }
+  .studyTools summary {
+    font-size: 13px;
+  }
+  .crumbs a[aria-label] {
+    min-height: 38px;
+    min-width: 32px;
+    justify-content: center;
+  }
+  .crumbs {
+    gap: 5px;
+  }
+  .bottom {
+    flex-wrap: wrap;
+  }
+  .bottom a {
+    padding: 8px 0;
+  }
+  .reader .study .choices button {
+    min-height: 38px;
+  }
+}
+@media (max-width: 540px) {
+  .levels {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 1fr;
+    gap: 5px;
+  }
+  .levels a {
+    font-size: clamp(11px, 3.3vw, 14px);
+    align-items: center;
+    padding: 9px 2px;
+    gap: 3px;
+  }
+  .levelStack {
+    display: none;
+  }
+  .levels small {
+    font-size: 11px;
   }
 }

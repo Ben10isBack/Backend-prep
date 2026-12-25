@@ -35,6 +35,11 @@ test('hint history survives reload and verified code survives edits', () => {
   load().save(key(l), { 'handler.js': 'later edit' })
   assert.deepEqual(load().verified(l), l.files)
   load().recordPass(l, l.files)
+  assert.equal(load().history(l).pass, 'guided')
+  load().startFresh(l, load().readDraft(l))
+  assert.deepEqual(load().prior(l), { 'handler.js': 'later edit' })
+  assert.deepEqual(load().readDraft(l), l.files)
+  load().recordPass(l, l.files)
   assert.equal(load().history(l).pass, 'independent')
 })
 import { archive, projectFiles, replayFiles, carry, capstones } from '../apps/web/project.ts'
@@ -60,4 +65,28 @@ test('capstone transfer preserves custom tabs and archive contains the three sta
   assert.equal(next['send.js'], 'draft')
   assert.equal(next['handler.js'], l.files['handler.js'])
   assert.equal(next['store.js'], 'passed')
+})
+test('partial checks survive reload and retries preserve pending revision', () => {
+  const values = new Map<string, string>()
+  const open = () =>
+    createStore(
+      () => ({ getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) }),
+      () => assert.fail(),
+    )
+  const [a, b] = allLessons
+  open().recordAnswer(a, false)
+  assert.deepEqual(open().answers([a, b]), { [a.id]: false })
+  assert.deepEqual(open().answers([{ ...a, revision: a.revision + 1 }]), {})
+  open().retry([a, b])
+  assert.deepEqual(open().answers([a, b]), {})
+  assert.equal(open().history(a).review, 'review')
+  open().recordAnswer(a, true)
+  assert.equal(open().history(a).review, 'clear')
+  assert.equal(open().progress().passed.length, 0)
+})
+test('all lessons have distinct instructions, examples, predictions and interviews', () => {
+  for (const field of ['task', 'example', 'title', 'insight', 'mistake'] as const)
+    assert.equal(new Set(allLessons.map((l) => l[field])).size, allLessons.length)
+  assert.equal(new Set(allLessons.map((l) => guides[l.id][0])).size, allLessons.length)
+  assert.equal(new Set(allLessons.map((l) => interviews[l.id])).size, allLessons.length)
 })

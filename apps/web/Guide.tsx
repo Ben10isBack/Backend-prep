@@ -1,18 +1,20 @@
 import { interviews } from './interviews'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { Lesson } from '../../packages/contracts/index.ts'
 import { guides } from './guides'
-import { key, store } from './progress'
+import { store } from './progress'
 
 export function Prediction({
   lesson,
   onAnswer,
+  saved,
 }: {
   lesson: Lesson
+  saved?: boolean
   onAnswer?: (ok: boolean) => void
 }) {
-  const [pick, set] = useState('')
   const [question, answer, other, why] = guides[lesson.id]
+  const [pick, set] = useState(saved === undefined ? '' : saved ? answer : other)
   const [options] = useState(() => (Math.random() < 0.5 ? [answer, other] : [other, answer]))
   return (
     <div className="study" role="group" aria-label={question}>
@@ -69,27 +71,46 @@ export function Interview({ lesson: l }: { lesson: Lesson }) {
     </details>
   )
 }
-export function Checkpoint({ items }: { items: Lesson[] }) {
-  const [answers, set] = useState<Record<string, boolean>>({})
+export function Checkpoint({
+  items,
+  focusCheck = false,
+}: {
+  items: Lesson[]
+  focusCheck?: boolean
+}) {
+  const [answers, set] = useState(() => store.answers(items))
+  const ref = useRef<HTMLDetailsElement>(null)
+  function jump() {
+    const el = ref.current
+    if (!el) return
+    el.open = true
+    el.querySelector('summary')?.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'start' })
+  }
+  useEffect(() => {
+    if (focusCheck) jump()
+  }, [focusCheck])
   const [round, reset] = useState(0)
   const score = Object.values(answers).filter(Boolean).length
   const done = Object.keys(answers).length === items.length
   return (
-    <details className="study review">
+    <details className="study review" ref={ref}>
       <summary>
-        Module check · {score} correct / {items.length}
+        Module check · {Object.keys(answers).length}/{items.length} answered
+        {Object.keys(answers).length > 0 && ' · ' + score + ' correct'}
       </summary>
       <p>
-        Predict each outcome, then explain why. This check records review suggestions separately
-        from code submissions.
+        Predict each outcome, then explain why. Answers are saved in this browser. Your code
+        progress is separate.
       </p>
       {items.map((l) => (
         <div key={round + l.id}>
           <Prediction
             lesson={l}
+            saved={answers[l.id]}
             onAnswer={(ok) => {
               set((a) => ({ ...a, [l.id]: ok }))
-              store.save('review.' + key(l), ok ? 'clear' : 'review')
+              store.recordAnswer(l, ok)
             }}
           />
           {answers[l.id] === false && (
@@ -103,6 +124,8 @@ export function Checkpoint({ items }: { items: Lesson[] }) {
         <button
           className="secondary"
           onClick={() => {
+            store.retry(items)
+            jump()
             reset(round + 1)
             set({})
           }}

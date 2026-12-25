@@ -1,3 +1,5 @@
+import { practiceEntries } from '../../content/practice/catalog.ts'
+import { practiceStore } from './practiceProgress'
 import { VisualLab } from './VisualLab'
 import { DesignLab } from './DesignLab'
 import { Project } from './Capstone'
@@ -19,6 +21,7 @@ import {
   HardDrive,
   Layers3,
   SquareTerminal,
+  Search,
 } from 'lucide-react'
 import type { Course, Lesson, Module } from '../../packages/contracts/index.ts'
 import { studyState, completed, type Progress } from './progress'
@@ -26,6 +29,7 @@ import { Workshop, PixelText } from './Art'
 
 export const url = (l: Lesson) => '#/lesson/' + l.id
 export const moduleUrl = (m: Module) => '#/module/' + m.id
+export const checkUrl = (m: Module) => moduleUrl(m) + '/check'
 export const home = (course: Course) => '#/' + (course.level?.id ?? '')
 export function resolveCourse(courses: Course[], hash: string, preferred?: string) {
   return (
@@ -33,7 +37,7 @@ export function resolveCourse(courses: Course[], hash: string, preferred?: strin
       (c) =>
         home(c) === hash ||
         c.lessons.some((l) => url(l) === hash) ||
-        c.modules.some((m) => moduleUrl(m) === hash),
+        c.modules.some((m) => moduleUrl(m) === hash || checkUrl(m) === hash),
     ) ??
     courses.find((c) => c.level?.id === preferred) ??
     courses[0]
@@ -45,7 +49,8 @@ export function LevelNav({ courses, course, prefs }: Props & { courses: Course[]
       {courses.map((c) => (
         <a key={home(c)} href={home(c)} aria-current={course === c ? 'page' : undefined}>
           <span>
-            {c.level?.stack} · {c.level?.title}
+            <span className="levelStack">{c.level?.stack} · </span>
+            {c.level?.title}
           </span>
           <small>
             {c.lessons.filter((l) => completed(prefs, l)).length}/{c.lessons.length}
@@ -140,6 +145,9 @@ function ModulePanel({
           <span className="num">{module.id}</span>
           <strong>{module.title}</strong>
           <small>
+            <span style={{ display: 'block' }}>
+              {items.reduce((sum, l) => sum + l.minutes, 0)} min
+            </span>
             {count} / {items.length}
           </small>
         </a>
@@ -206,7 +214,11 @@ export function Outline({ course, prefs, courses }: Props & { courses?: Course[]
         </div>
       </section>
       <Meter items={lessons} prefs={prefs} />
-      <StudyLog items={lessons} prefs={prefs} />
+      {course.level?.id === 'node-js/intermediate' && <Bridge />}
+      <div className="studyTools">
+        <StudyLog items={lessons} prefs={prefs} />
+        <FindLesson tracks={courses ?? [course]} />
+      </div>
       <div className="bar heading">
         <h2>
           <span>$</span> Course modules
@@ -231,7 +243,15 @@ export function Outline({ course, prefs, courses }: Props & { courses?: Course[]
     </main>
   )
 }
-export function ModulePage({ module, course, prefs }: Props & { module: Module }) {
+export function ModulePage({
+  module,
+  course,
+  prefs,
+  focusCheck,
+  courses,
+}: Props & { module: Module; focusCheck?: boolean; courses?: Course[] }) {
+  const next = course.modules[course.modules.indexOf(module) + 1]
+  const nextLevel = courses?.[courses.indexOf(course) + 1]
   const items = course.lessons.filter((l) => l.moduleId === module.id)
   const { count, target, label } = destination(items, prefs)
   return (
@@ -273,11 +293,21 @@ export function ModulePage({ module, course, prefs }: Props & { module: Module }
       <section className="module">
         <LessonList items={items} prefs={prefs} />
       </section>
+      <RelatedProblems id={module.id} />
       {capstones.includes(module.id) && <Project key={'project' + module.id} items={items} />}
       {module.id === 'A00' && <DesignLab expanded />}
       <VisualLab id={module.id} />
       <Trace key={'trace' + module.id} id={module.id} />
-      <Checkpoint key={module.id} items={items} />
+      <Checkpoint key={module.id} items={items} focusCheck={focusCheck} />
+      <div className="moduleForward">
+        {next ? (
+          <a href={moduleUrl(next)}>Next module · {next.title} →</a>
+        ) : nextLevel ? (
+          <a href={home(nextLevel)}>Continue to {nextLevel.level?.title} →</a>
+        ) : (
+          <a href={home(course)}>Review your progress →</a>
+        )}
+      </div>
       <Footer live={course.live} />
     </main>
   )
@@ -291,8 +321,9 @@ function StudyLog({ items, prefs }: { items: Lesson[]; prefs: Progress }) {
     <details className="study log">
       <summary>Revision planner · {flagged.length} suggested</summary>
       <p>
-        Review missed module questions and lessons passed with hints. Pass again without opening
-        hints to update your record. A correct module answer clears a missed question.
+        Review missed module questions and lessons passed with hints. Use Start fresh without hints
+        and pass the new attempt to update your record. A correct module answer clears a missed
+        question.
       </p>
       {[...flagged, ...rows.filter((r) => !flagged.includes(r))].map(({ l, state }) => (
         <a key={l.id} href={url(l)}>
@@ -302,6 +333,121 @@ function StudyLog({ items, prefs }: { items: Lesson[]; prefs: Progress }) {
           <small className={state === 'Needs revision' ? 'accent' : ''}>{state}</small>
         </a>
       ))}
+    </details>
+  )
+}
+function FindLesson({ tracks }: { tracks: Course[] }) {
+  const [query, setQuery] = useState('')
+  const terms = query.toLowerCase().trim().split(/\s+/)
+  const matches = tracks
+    .flatMap((track) =>
+      track.lessons.map((l) => ({
+        l,
+        level: track.level?.title,
+        topic: track.modules.find((m) => m.id === l.moduleId)?.title,
+      })),
+    )
+    .filter(({ l, topic, level }) => {
+      const text = [l.id, level, topic, l.title, l.concept, l.task].join(' ').toLowerCase()
+      return terms.every((t) => text.includes(t))
+    })
+  return (
+    <details className="study finder">
+      <summary>
+        <Search size={15} /> Find a lesson
+      </summary>
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        aria-label="Search all learning levels"
+        placeholder="Topic, title or lesson ID"
+      />
+      <small role="status">
+        {query.trim()
+          ? matches.length + ' results across all levels'
+          : 'Try “cache”, “HTTP” or “I02.6”'}
+      </small>
+      {query.trim() && (
+        <div className="matches">
+          {matches.map(({ l, level }) => (
+            <a key={l.id} href={url(l)}>
+              <span>{l.title}</span>
+              <small>
+                {level} · {l.id}
+              </small>
+            </a>
+          ))}
+        </div>
+      )}
+    </details>
+  )
+}
+export function RelatedProblems({ id }: { id: string }) {
+  const review: Record<string, string[]> = {
+    '01': ['001', '011', '023'],
+    '08': ['003', '018', '021'],
+    I08: ['020', '025', '034'],
+    A02: ['009', '042', '045'],
+    A06: ['029', '043', '047'],
+    A07: ['034', '039', '049'],
+  }
+  const matches = practiceEntries
+    .filter((p) => p.moduleId === id || review[id]?.includes(p.id))
+    .sort(
+      (a, b) => Number(practiceStore.progress(a).solved) - Number(practiceStore.progress(b).solved),
+    )
+  if (!matches.length) return null
+  return (
+    <details className="study finder">
+      <summary>
+        <SquareTerminal size={16} /> Practice these skills ({matches.length})
+      </summary>
+      <div className="matches">
+        {matches.map((p) => (
+          <a key={p.id} href={'#/practice/' + p.id}>
+            <span>
+              #{p.id} · {p.title}
+            </span>
+            <small>
+              {p.difficulty} · {practiceStore.progress(p).solved ? 'Solved' : p.format}
+            </small>
+          </a>
+        ))}
+      </div>
+    </details>
+  )
+}
+function Bridge() {
+  const [choice, select] = useState('')
+  return (
+    <details className="study">
+      <summary>Before Intermediate · 2-minute readiness check</summary>
+      <p>
+        A client sends a create request. The server commits it but the response is lost. What should
+        happen when the same request arrives again?
+      </p>
+      <div className="choices">
+        {[
+          'Always create a new record',
+          'Replay the original result for the same key and payload',
+          'Reject all future requests',
+        ].map((answer) => (
+          <button key={answer} aria-pressed={answer === choice} onClick={() => select(answer)}>
+            {answer}
+          </button>
+        ))}
+      </div>
+      {choice && (
+        <p role="status">
+          {choice.startsWith('Replay')
+            ? 'Correct. A retry should recover the committed result without a second write.'
+            : 'Consider the write that already committed. A retry needs a stable identity and a way to recover the first result.'}
+        </p>
+      )}
+      <a className="accent" href="#/practice/028">
+        Try a persistent favorite →
+      </a>
     </details>
   )
 }

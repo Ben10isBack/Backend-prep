@@ -233,7 +233,7 @@ export async function scenario(id, fn, { steps, option, schema }, dir, logs, ada
             const { status, body, headers } = result.response
             for (const [k, v] of Object.entries(headers ?? {})) {
               if (
-                !/^(?:etag|retry-after|access-control-allow-origin|access-control-allow-credentials|vary|cache-control|x-request-id)$/i.test(
+                !/^(?:location|etag|retry-after|access-control-allow-origin|access-control-allow-credentials|vary|cache-control|x-request-id)$/i.test(
                   k,
                 ) ||
                 typeof v !== 'string'
@@ -287,6 +287,7 @@ export async function scenario(id, fn, { steps, option, schema }, dir, logs, ada
         server.close()
         server.closeAllConnections()
         reopen()
+        if (adapter?.reload) fn = adapter.reload()
         await start()
       }
       const response = await fetch(origin + s.url, {
@@ -309,6 +310,7 @@ export async function scenario(id, fn, { steps, option, schema }, dir, logs, ada
       for (const h of ['allow', 'location'])
         if (response.headers.has(h)) data[h] = response.headers.get(h)
       if (intermediate) {
+        if (id === 'practice/003') data.location = response.headers.get('location')
         const headers = {}
         for (const h of [
           'etag',
