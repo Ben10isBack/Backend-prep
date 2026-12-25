@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+import { Database } from 'lucide-react'
 import { BackupPanel } from './BackupPanel'
 import './study.css'
 import { useState, useEffect } from 'react'
@@ -29,9 +31,11 @@ import { PixelText } from './Art'
 import { Modal } from './Modal'
 import './style.css'
 import { Practice } from './Practice'
+const SQL = lazy(() => import('./Sql'))
 const { progress, save } = store
 function App({ courses }: Catalog) {
   const [hash, setHash] = useState(location.hash)
+  const sql = hash === '#/sql' || hash.startsWith('#/sql/')
   const practice = hash.split('?')[0] === '#/practice' || hash.startsWith('#/practice/')
   const [saved, setPrefs] = useState(progress)
   const course = resolveCourse(courses, hash, saved.level)
@@ -60,6 +64,10 @@ function App({ courses }: Catalog) {
     save('progress', saved)
   }, [saved])
   useEffect(() => {
+    if (sql) {
+      document.title = 'SQL · ByteTrail'
+      return
+    }
     if (practice) {
       document.title = 'Practice · ByteTrail'
       return
@@ -67,7 +75,7 @@ function App({ courses }: Catalog) {
     setPrefs((p) => visit(p, level, course.lessons[index]))
     document.title =
       (course.lessons[index]?.title || module?.title || 'Backend Development') + ' · ByteTrail'
-  }, [index, module, course, level, practice])
+  }, [index, module, course, level, practice, sql])
   return (
     <>
       <header>
@@ -76,12 +84,20 @@ function App({ courses }: Catalog) {
             <img src="/icon.svg" alt="" />
             <PixelText text="ByteTrail" />
           </a>
-          <a className="learn" aria-current={!practice ? 'page' : undefined} href={home(course)}>
+          <a
+            className="learn"
+            aria-current={!sql && !practice ? 'page' : undefined}
+            href={home(course)}
+          >
             <BookOpen size={17} />
             Learn
           </a>
           <a className="learn" href="#/practice" aria-current={practice ? 'page' : undefined}>
             <CodeXml size={18} /> Practice
+          </a>
+          <a className="learn" href="#/sql" aria-current={sql ? 'page' : undefined}>
+            <Database size={17} />
+            SQL
           </a>
           <button aria-label="Quick guide" onClick={() => setModal('guide')} className="guide">
             <BookOpenText size={17} />
@@ -97,7 +113,11 @@ function App({ courses }: Catalog) {
           Local storage unavailable. Copy your draft before leaving this page.
         </p>
       )}
-      {practice ? (
+      {sql ? (
+        <Suspense fallback={<p className="loading">Opening SQL…</p>}>
+          <SQL hash={hash} size={prefs.size} />
+        </Suspense>
+      ) : practice ? (
         <Practice courses={courses} id={hash.split('?')[0].split('/')[2]} fontSize={prefs.size} />
       ) : module ? (
         <ModulePage
@@ -120,7 +140,13 @@ function App({ courses }: Catalog) {
       )}
       {modal === 'guide' && (
         <Modal title="Quick guide" close={() => setModal('')}>
-          {practice ? (
+          {sql ? (
+            <p>
+              Choose a lesson and explore Tables. Try the example, then write your query. Run checks
+              the sample. Submit grades four fresh databases. Open hints for a guided attempt. Use
+              Settings to back up drafts.
+            </p>
+          ) : practice ? (
             <p>
               Search by title or number. Select multiple topics to include problems from any of
               them. Random unsolved picks from the filtered list. Open a workspace to draft a
@@ -185,13 +211,18 @@ function App({ courses }: Catalog) {
               </button>
             </div>
           </div>
-          <pre style={{ fontSize: prefs.size }}>res.writeHead(200).end()</pre>
+          <pre style={{ fontSize: prefs.size }}>
+            {sql ? 'SELECT * FROM tickets' : 'res.writeHead(200).end()'}
+          </pre>
           <BackupPanel />
           <h3>Keyboard shortcuts</h3>
           <p>
             Ctrl / Cmd + Enter · Run sample
             <br />
-            Escape · Move from the editor to the sample selector
+            Escape ·{' '}
+            {sql
+              ? 'Exit full screen or focus results'
+              : 'Move from the editor to the sample selector'}
           </p>
           <p>
             <HardDrive size={15} /> Drafts and progress saved on this device.

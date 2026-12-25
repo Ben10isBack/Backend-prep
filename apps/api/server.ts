@@ -1,3 +1,4 @@
+import { sqlAttempt } from '../../grading/sql/run.ts'
 import { executePractice } from '../../grading/practice/execute.ts'
 import { practice, editorial } from '../../grading/practice/index.ts'
 import express from 'express'
@@ -84,7 +85,7 @@ export function createApp() {
   const counts = new Map<string, number>()
   let minute = 0
   app.post(
-    ['/api/attempt', '/api/practice/attempt'],
+    ['/api/attempt', '/api/practice/attempt', '/api/sql/attempt'],
     express.json({ limit: '104kb', inflate: false }),
     async (req, res) => {
       const start = Date.now(),
@@ -99,6 +100,20 @@ export function createApp() {
           .set('Retry-After', String(60 - (Math.floor(start / 1000) % 60)))
           .status(429)
           .json({ message: 'Too many requests. Try again in a minute.' })
+      if (req.path.toLowerCase().startsWith('/api/sql/')) {
+        if (running >= 2)
+          return res.status(429).json({ message: 'Both execution slots are busy. Retry shortly.' })
+        const controller = new AbortController()
+        res.once('close', () => controller.abort())
+        running++
+        try {
+          return res.json(await sqlAttempt(req.body, controller.signal))
+        } catch (e) {
+          return res.status(422).json({ message: (e as Error).message })
+        } finally {
+          running--
+        }
+      }
       const a: Attempt = req.body
       const isPractice = req.path.toLowerCase().startsWith('/api/practice/')
       let prepared: ReturnType<typeof practice.prepare> | undefined

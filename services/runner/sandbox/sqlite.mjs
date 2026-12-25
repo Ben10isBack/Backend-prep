@@ -40,9 +40,18 @@ export async function openEngine(id) {
         c.SQLITE_CREATE_INDEX,
         ...(id === 'I02.2' ? [c.SQLITE_REINDEX] : []),
       ])
+      const query = new Set([c.SQLITE_READ, c.SQLITE_SELECT, c.SQLITE_FUNCTION, c.SQLITE_RECURSIVE])
+      if (id === 'sql-course')
+        for (const op of [c.SQLITE_REINDEX, c.SQLITE_CREATE_VIEW, c.SQLITE_CREATE_TRIGGER])
+          allowed.add(op)
+      let actions = allowed
+      this.inTransaction = () => !c.sqlite3_get_autocommit(db.pointer)
+      this.readOnly = (on) => {
+        actions = on ? query : allowed
+      }
       c.sqlite3_set_authorizer(
         db.pointer,
-        (_, action) => (allowed.has(action) ? c.SQLITE_OK : c.SQLITE_DENY),
+        (_, action) => (actions.has(action) ? c.SQLITE_OK : c.SQLITE_DENY),
         0,
       )
     }

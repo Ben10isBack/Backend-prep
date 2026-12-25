@@ -1,0 +1,502 @@
+.sq {
+  width: min(94%, 1480px);
+  margin: 22px auto 60px;
+  --shade: #161b1b;
+}
+.sqHome {
+  max-width: 1040px;
+}
+.sq h1,
+.sq h2,
+.sq h3,
+.sq p {
+  margin: 0;
+}
+.sq h1 {
+  font-size: clamp(22px, 3vw, 36px);
+  line-height: 1.22;
+  margin: 10px 0;
+}
+.sq p,
+.sq li {
+  font:
+    16px/1.55 Arial,
+    sans-serif;
+  color: #ccd4d2;
+  margin: 9px 0 15px;
+}
+.sq small,
+.sqModule b,
+.sq a:not(.primary) {
+  color: var(--mint);
+}
+.sq small {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.04em;
+}
+.sqHero,
+.sqModule,
+.sqPane {
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  border-radius: 8px;
+}
+.sqHero {
+  padding: clamp(18px, 3vw, 34px);
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 40px;
+  background: linear-gradient(112deg, #111918, #101414);
+}
+.sqHero h1,
+.sqModule b,
+.sq .sqStats button {
+  color: var(--orange);
+}
+.sqStats {
+  border-left: 1px solid var(--edge);
+  padding-left: 32px;
+  align-self: center;
+}
+.sqStats h2 {
+  margin: 8px 0;
+}
+.sqStats span,
+.sqModule span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.sqStats progress {
+  accent-color: var(--mint);
+  width: 100%;
+  height: 9px;
+}
+.sqStats button {
+  font-size: 13px;
+  text-align: left;
+}
+.sqBar,
+.sqTools,
+.sqHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sqBar {
+  margin: 24px 0 16px;
+}
+.sqBar input,
+.sq select,
+.sqTools button,
+.sqBar button,
+.sq .chip {
+  background: var(--shade);
+  border: 1px solid #343e3c;
+  border-radius: 5px;
+  padding: 8px 12px;
+  font-size: 14px;
+  max-width: 100%;
+}
+.sq button:hover,
+.sq a:not(.primary):hover {
+  color: var(--orange);
+}
+.sqBar input {
+  margin-left: auto;
+}
+.sq button[aria-pressed='true'] {
+  background: #292217;
+  border-color: #976c29;
+  color: var(--orange);
+}
+.sq summary {
+  cursor: pointer;
+}
+.sqPlace {
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.sqModule {
+  margin: 12px 0;
+}
+.sqModule summary,
+.sqModule a {
+  display: flex;
+  align-items: center;
+  padding: 18px 22px;
+  gap: 18px;
+}
+.sqModule summary div {
+  flex: 1;
+}
+.sqModule summary p {
+  font-size: 14px;
+  margin: 3px 0 0;
+  color: var(--muted);
+}
+.sqModule a:not(.primary) {
+  color: var(--ink);
+  border-top: 1px solid var(--edge);
+  padding-block: 13px;
+  font-size: 14px;
+}
+.sqModule a span {
+  min-width: 52px;
+}
+.sqModule a small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.sqModule[open] summary svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 840px) {
+  nav {
+    gap: 10px;
+  }
+  .sqHero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .sqStats {
+    border-left: 0;
+    border-top: 1px solid var(--edge);
+    padding: 16px 0 0;
+  }
+  .sqBar input {
+    width: 100%;
+  }
+  .sqModule summary,
+  .sqModule a {
+    padding: 14px 10px;
+    gap: 8px;
+  }
+  .sqBar button {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+}
+@media (max-width: 480px) {
+  nav {
+    gap: 8px;
+    padding: 0 2%;
+  }
+  nav .learn {
+    font-size: 13px;
+  }
+  nav .settings {
+    padding-left: 6px;
+  }
+}
+.sqHead {
+  margin: 12px 0;
+  gap: 14px;
+  font-size: 14px;
+}
+.sqHead > :last-child {
+  margin-left: auto;
+}
+.sqLayout {
+  display: grid;
+  height: max(650px, calc(100dvh - 160px));
+}
+.sqPane {
+  min-width: 0;
+  overflow: auto;
+}
+.sqReader {
+  padding: 20px;
+}
+.sqReader h1 {
+  font-size: 25px;
+}
+.sq h3 {
+  font-size: 16px;
+  margin: 16px 0 6px;
+  color: var(--orange);
+}
+.sqReader details {
+  margin: 16px 0;
+  border-block-start: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.sqReader summary {
+  color: var(--mint);
+}
+.sqDrag {
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(#45534c, #45534c) center/3px 44px no-repeat;
+}
+.sqTools {
+  margin: 10px 0;
+}
+.sqTools small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sqTools button.primary {
+  background: var(--orange);
+  color: #15130d;
+}
+.sqCode {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sqCode > .sqTools {
+  padding-inline: 12px;
+}
+.sqCode strong {
+  font-size: 14px;
+}
+.sqEdit {
+  display: flex;
+  flex: 1;
+  min-height: 190px;
+  border-block: 1px solid var(--edge);
+}
+.sqResults {
+  height: 35%;
+  min-height: 172px;
+  border-top: 1px solid var(--edge);
+  padding: 14px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.sqScroll {
+  overflow: auto;
+  margin: 8px 0;
+  max-height: 308px;
+}
+.sqScroll small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sq table {
+  font-size: 13px;
+  width: 100%;
+  border-collapse: collapse;
+}
+.sq td,
+.sq th {
+  padding: 7px 10px;
+  border: 1px solid #313a38;
+  text-align: left;
+  white-space: pre;
+}
+.sq th {
+  background: #202826;
+  color: #bee2d6;
+}
+.sqBad {
+  background: #4e2525;
+}
+.sqGood {
+  background: #163d2c;
+}
+.sq pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: #090d0d;
+  color: #b7dffc;
+  font: 14px/1.6 var(--mono);
+}
+.sq .sqNote {
+  font-size: 13px;
+  color: var(--muted);
+}
+.sqTabs {
+  margin: 0 0 22px;
+}
+.sqFull {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  z-index: 25;
+  background: #0b0d0d;
+  margin: 0;
+  padding: 0 12px;
+  overflow: auto;
+}
+.sqFull .sqLayout {
+  height: calc(100dvh - 75px);
+  grid-template-columns: 1fr !important;
+}
+.sqFull .sqReader,
+.sqFull .sqDrag,
+.sqJump {
+  display: none;
+}
+body:has(.sqFull) {
+  overflow: hidden;
+}
+.sq select {
+  min-width: 0;
+  width: 108px;
+}
+.sqWalk {
+  border: 1px solid #35433e;
+  padding: 12px;
+  border-radius: 6px;
+  background: #0d1211;
+}
+.sq .sqWalk p {
+  font-size: 15px;
+}
+@media (max-width: 820px) {
+  .sqLayout {
+    display: block;
+    height: auto;
+  }
+  .sqJump {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 7;
+    background: #0b0d0d;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 5px 0;
+  }
+  .sqJump button {
+    justify-content: center;
+    flex: 1;
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+  .sqReader,
+  .sqCode,
+  .sqResults {
+    scroll-margin-top: 56px;
+  }
+  .sqTabs,
+  .sqDrag,
+  .sqFull .sqJump {
+    display: none;
+  }
+  .sqReader {
+    padding: 12px;
+  }
+  .sqCode {
+    height: 92dvh;
+    min-height: 590px;
+    margin-top: 12px;
+  }
+  .sqCode .sqTools {
+    gap: 5px;
+  }
+  .sqTools button,
+  .sqTools select {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .sqCode .sqTools small {
+    font-size: 10px;
+    margin-left: 0;
+  }
+  .sqHead {
+    font-size: 12px;
+  }
+  .sqHead span {
+    max-width: 45%;
+  }
+  .sq select {
+    width: 86px;
+  }
+  .sqTools strong {
+    font-size: 12px;
+  }
+}
+.sqHero > section {
+  min-width: 0;
+}
+.sqStats .sqTools button {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sqPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sqLabDemo {
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  margin: 12px 0;
+}
+.sqLabDemo summary,
+.sqHero summary {
+  color: var(--mint);
+}
+.sqLabDemo td,
+.sqLabDemo th {
+  padding: 6px;
+}
+.sqTree > div {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-block: 12px;
+}
+.sqTree b,
+.sqBucket b {
+  padding: 6px;
+  border: 1px solid #495456;
+  border-radius: 4px;
+  max-width: 48%;
+  font-size: 12px;
+}
+.sqTree b {
+  flex: 1;
+  text-align: center;
+}
+.sqBucket {
+  padding: 9px 0;
+  font-size: 13px;
+}
+.sqBucket b {
+  color: var(--mint);
+  display: inline-block;
+}
+.sqLabDemo input {
+  display: block;
+  width: 100%;
+  accent-color: var(--orange);
+}
+.sqLabDemo p {
+  font-size: 15px;
+}
+.sqLabDemo td button {
+  padding: 4px;
+}
+.sqHero .sqWalk p {
+  font-size: 16px;
+}
+.sqHero .sqStats {
+  align-self: start;
+}
+.sqHero p,
+.sqHero .sqWalk {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .sqPair {
+    grid-template-columns: 1fr;
+  }
+  .sqHome .sqHead a {
+    white-space: normal;
+  }
+  .sqTree b {
+    padding: 3px;
+  }
+}

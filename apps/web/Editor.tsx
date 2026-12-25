@@ -6,6 +6,12 @@ import 'monaco-editor/editor/contrib/comment/browser/comment'
 import Worker from 'monaco-editor/editor/editor.worker.js?worker'
 // @ts-expect-error Bundled Monarch definitions are JS.
 import { language, conf } from 'monaco-editor/languages/definitions/javascript/javascript'
+import 'monaco-editor/editor/contrib/suggest/browser/suggestController'
+// @ts-expect-error Bundled SQL language definition.
+import { language as sql, conf as config } from 'monaco-editor/languages/definitions/sql/sql'
+monaco.languages.register({ id: 'sql' })
+monaco.languages.setLanguageConfiguration('sql', config)
+monaco.languages.setMonarchTokensProvider('sql', sql)
 self.MonacoEnvironment = { getWorker: () => new Worker() }
 monaco.languages.register({ id: 'javascript' })
 monaco.languages.setLanguageConfiguration('javascript', { ...conf, indentationRules })
@@ -35,12 +41,14 @@ export default function Editor({
   onChange,
   onRun,
   onExit,
+  words,
   size,
 }: {
   value: string
   onChange: (s: string) => void
   onRun: () => void
   onExit: () => void
+  words?: string[]
   size: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -50,9 +58,11 @@ export default function Editor({
   useEffect(() => {
     const ed = monaco.editor.create(ref.current!, {
       value,
-      language: 'javascript',
+      language: words ? 'sql' : 'javascript',
       theme: 'trail',
-      ariaLabel: 'JavaScript editor. Press Escape to move to the sample selector.',
+      ariaLabel: words
+        ? 'SQL editor. Control Enter runs the query.'
+        : 'JavaScript editor. Press Escape to move to the sample selector.',
       automaticLayout: true,
       ...indentationOptions,
       minimap: { enabled: false },
@@ -69,11 +79,27 @@ export default function Editor({
       overviewRulerLanes: 0,
       stickyScroll: { enabled: false },
     })
+    const provider =
+      words &&
+      monaco.languages.registerCompletionItemProvider('sql', {
+        provideCompletionItems(model, pos) {
+          const w = model.getWordUntilPosition(pos)
+          return {
+            suggestions: words.map((label) => ({
+              label,
+              insertText: label,
+              kind: monaco.languages.CompletionItemKind.Field,
+              range: new monaco.Range(pos.lineNumber, w.startColumn, pos.lineNumber, w.endColumn),
+            })),
+          }
+        },
+      })
     current.current = ed
     ed.onDidChangeModelContent(() => callbacks.current.onChange(ed.getValue()))
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => callbacks.current.onRun())
     ed.addCommand(monaco.KeyCode.Escape, () => callbacks.current.onExit())
     return () => {
+      provider?.dispose()
       ed.dispose()
       current.current = null
     }

@@ -1,5 +1,5 @@
 type Data = Record<string, string>
-const allowed = (key: string) => /^bytetrail\.(node|practice)\.1\.[\w.@-]+$/.test(key)
+const allowed = (key: string) => /^bytetrail\.(node|practice|sql)\.1\.[\w.@-]+$/.test(key)
 export function exportProgress(storage: Storage) {
   const records: Data = {}
   for (let i = 0; i < storage.length; i++) {

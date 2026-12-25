@@ -7,8 +7,8 @@ export function BackupPanel() {
     <details className="backupPanel">
       <summary>Progress backup</summary>
       <p>
-        Save Learn and Practice progress, notes, code, bookmarks and history as a private JSON file.
-        Timed sessions and unsaved changes are excluded.
+        Save Learn, Practice and SQL progress, notes, code, bookmarks and history as a private JSON
+        file. Timed sessions and unsaved changes are excluded.
       </p>
       <button
         className="secondary"

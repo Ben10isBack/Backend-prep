@@ -293,6 +293,14 @@ export function ModulePage({
       <section className="module">
         <LessonList items={items} prefs={prefs} />
       </section>
+      {['06', 'I01D', 'I02'].includes(module.id) && (
+        <a
+          className="accent"
+          href={'#/sql/' + (module.id === '06' ? 'S01' : module.id === 'I01D' ? 'S06' : 'S10')}
+        >
+          Explore this topic in SQL →
+        </a>
+      )}
       <RelatedProblems id={module.id} />
       {capstones.includes(module.id) && <Project key={'project' + module.id} items={items} />}
       {module.id === 'A00' && <DesignLab expanded />}
