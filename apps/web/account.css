@@ -1,0 +1,89 @@
+nav .accountButton {
+  color: var(--mint);
+  font-size: 13px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.auth,
+.auth form,
+.auth label,
+.auth .merge {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.auth label {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.auth strong,
+.auth [role='status'] {
+  overflow-wrap: anywhere;
+}
+.auth input:not([type='file']) {
+  font: inherit;
+  color: var(--ink);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: #0c1111;
+  width: 100%;
+  min-width: 0;
+}
+.auth small {
+  color: var(--mint);
+  letter-spacing: 1.2px;
+  margin-top: 6px;
+}
+.auth p {
+  font-size: 14px;
+  margin: 0;
+}
+.authRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+.auth button {
+  justify-content: center;
+  font-size: 14px;
+}
+.auth [role='status'] {
+  color: var(--mint);
+  font-size: 14px;
+}
+.auth button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 960px) {
+  nav .accountButton span {
+    display: none;
+  }
+  header nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 530px) {
+  header nav:has(.accountButton) {
+    gap: 10px;
+    padding: 0 3%;
+  }
+  nav .logo svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  header nav:has(.accountButton) {
+    gap: 7px;
+  }
+  header nav .learn {
+    font-size: 12px;
+  }
+  header nav .settings {
+    padding-left: 5px;
+  }
+}

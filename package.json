@@ -29,7 +29,8 @@
     "acorn": "8.18.0",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "quickjs-emscripten-core": "0.32.0",
-    "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "@supabase/supabase-js": "2.121.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",

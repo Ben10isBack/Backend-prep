@@ -1,3 +1,4 @@
+import {progressStorage} from './learnerStorage.ts'
 import type { Files, Report } from '../../packages/contracts/index.ts'
 import {
   matchesFiles,
@@ -110,6 +111,6 @@ export function createPracticeStore(
   }
 }
 export const practiceStore = createPracticeStore(
-  () => localStorage,
+  () => progressStorage(),
   () => window.dispatchEvent(new Event('storage-error')),
 )

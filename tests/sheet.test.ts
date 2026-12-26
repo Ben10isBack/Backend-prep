@@ -37,6 +37,13 @@ for (const q of sheet)
     assert.ok(r.grade(q, fixed, false).passed)
     assert.ok(!r.grade(q, fixed, true).passed, 'sample alone must not pass')
   })
+test('Q03 requires both the starting letter and the length', () => {
+  for (const condition of ['length(name) = 4', "name LIKE 'A%'"])
+    assert.equal(
+      r.grade(sheet[2], 'SELECT name FROM members WHERE ' + condition, true).passed,
+      false,
+    )
+})
 test('Detect common logic errors', () => {
   for (const [i, from, to] of [
     [21, 'count(s.id)', 'count(*)'],

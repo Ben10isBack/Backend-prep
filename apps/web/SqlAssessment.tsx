@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { exams } from '../../content/sql/exams.ts'
-import { read, save } from './sqlStore'
+import { read, record, save } from './sqlStore'
 import type { Exercise } from '../../content/sql/course.ts'
 function scores(id: string): number[] {
   const a = read(id + '.exam')
@@ -8,6 +8,10 @@ function scores(id: string): number[] {
 }
 export function solved(id: string) {
   return exams[id.split('.')[0]].quiz.every((q, i) => scores(id)[i] === q.correct)
+}
+export function done(id: string) {
+  const state = record(id)
+  return !!state.pass && (!id.endsWith('.check') || (state.quiz === true && solved(id)))
 }
 export function needsReview(id: string) {
   return (

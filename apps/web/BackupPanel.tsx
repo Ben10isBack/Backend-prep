@@ -1,3 +1,4 @@
+import {progressStorage} from './learnerStorage.ts'
 import { useState } from 'react'
 import { exportProgress, parseProgress, restoreProgress } from './backup'
 export function BackupPanel() {
@@ -15,7 +16,7 @@ export function BackupPanel() {
         onClick={() => {
           try {
             const link = document.createElement('a')
-            const raw = exportProgress(localStorage)
+            const raw = exportProgress(progressStorage())
             if (!Object.keys(JSON.parse(raw).records).length) {
               notify('No saved progress yet.')
               return
@@ -63,7 +64,7 @@ export function BackupPanel() {
             className="primary"
             onClick={() => {
               try {
-                restoreProgress(localStorage, selected.raw)
+                restoreProgress(progressStorage(), selected.raw)
                 location.reload()
               } catch {
                 notify('Restore failed. Check available browser storage.')

@@ -1,6 +1,6 @@
 import { SqlTabs, Sheet } from './SqlSheet'
 import { sheet } from '../../content/sql/sheet.ts'
-import { needsReview, solved } from './SqlAssessment'
+import { needsReview, done } from './SqlAssessment'
 import { Reading } from './SqlReading'
 import { useState } from 'react'
 import { Database, ArrowRight, Check, ChevronDown } from 'lucide-react'
@@ -25,8 +25,6 @@ function Outline({ id }: { id: string }) {
   const [search, find] = useState('')
   const [review, filter] = useState(false)
   const [fast, focus] = useState(false)
-  const done = (id: string) =>
-    !!record(id).pass && (!id.endsWith('.check') || (record(id).quiz === true && solved(id)))
   const count = catalog.filter((l) => !l.check && done(l.id)).length
   const checks = catalog.filter((l) => l.check && done(l.id)).length
   const list = catalog.filter(
@@ -59,8 +57,7 @@ function Outline({ id }: { id: string }) {
     last && !done(last.id)
       ? last
       : (catalog.slice(last ? catalog.indexOf(last) + 1 : 0).find((l) => !done(l.id)) ??
-        catalog.find((l) => !done(l.id)) ??
-        catalog[0])
+        catalog.find((l) => !done(l.id)))
   return (
     <main className="sq sqHome">
       <SqlTabs />
@@ -74,10 +71,14 @@ function Outline({ id }: { id: string }) {
             Start with data, rows and tables. No coding experience needed. Follow worked examples
             and write queries in SQLite.
           </p>
-          {next && (
+          {next ? (
             <a className="primary" href={url(next.id)}>
               {last ? 'Resume' : 'Start learning'} · {next.id}
               <ArrowRight size={16} />
+            </a>
+          ) : (
+            <a className="primary" href="#/sql/practice">
+              Course complete · Practice SQL <ArrowRight size={16} />
             </a>
           )}
         </div>

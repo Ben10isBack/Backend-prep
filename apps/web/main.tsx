@@ -1,3 +1,5 @@
+import { Account } from './Account'
+import { setup } from './accounts'
 import { lazy, Suspense } from 'react'
 import { Database } from 'lucide-react'
 import { BackupPanel } from './BackupPanel'
@@ -106,6 +108,7 @@ function App({ courses }: Catalog) {
           <button className="settings" onClick={() => setModal('settings')} aria-label="Settings">
             <Settings2 size={19} />
           </button>
+          <Account />
         </nav>
       </header>
       {problem && (
@@ -183,7 +186,10 @@ function App({ courses }: Catalog) {
               </p>
             </>
           )}
-          <p>Drafts and progress are stored in this browser. Clearing site data removes them.</p>
+          <p>
+            Drafts and progress are stored in this browser. Sign in to sync account progress. Export
+            a backup before clearing site data.
+          </p>
           <button className="primary" onClick={() => setModal('')}>
             Got it <Check size={16} />
           </button>
@@ -239,7 +245,10 @@ fetch('/api/catalog')
     if (!r.ok) throw Error('Course unavailable')
     return r.json()
   })
-  .then((catalog: Catalog) => root.render(<App courses={catalog.courses} />))
+  .then(async (catalog: Catalog & { account?: Parameters<typeof setup>[0] }) => {
+    await setup(catalog.account)
+    root.render(<App courses={catalog.courses} />)
+  })
   .catch(() =>
     root.render(
       <p className="loading">

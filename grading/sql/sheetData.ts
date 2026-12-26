@@ -69,7 +69,7 @@ export function sheetData(n: number): Record<string, Cell[][]> {
     d.members.push(
       [6, 'Asha', 'Pune', '01-01'],
       [7, 'Anna', 'Goa', '01-01'],
-      [8, 'Kai', 'Goa', '01-02'],
+      [8, 'Kira', 'Goa', '01-02'],
     )
     d.sales.push(
       [10, 6, '01-31', 80, 'paid'],

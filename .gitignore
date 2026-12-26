@@ -15,3 +15,12 @@ test-results/
 .env.*
 !.env.example
 !.env.sample
+
+# Local OAuth exports and private signing keys
+accounts.env
+client_secret*.json
+credentials.json
+*.pem
+*.p12
+*.pfx
+*.key

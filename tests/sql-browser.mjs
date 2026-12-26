@@ -147,6 +147,38 @@ try {
   await p.evaluate(() => localStorage.removeItem('bytetrail.sql.1.S15.check'))
   await Promise.all([p.waitForEvent('load'), click('Restore and reload')])
   await p.getByText('1 / 30 module checks').waitFor()
+  await p.evaluate(() => {
+    localStorage.setItem(
+      'bytetrail.sql.1.B01.check',
+      JSON.stringify({ pass: 'independent', quiz: true }),
+    )
+  })
+  await p.goto(base + '#/sql/B01.check')
+  await p.getByText('Answer both review questions correctly.').waitFor()
+  assert.equal(await p.getByText('✓ Completed').count(), 0)
+  const progress = catalog.map(({ id, check, unit }) => ({
+    id,
+    answers: check ? exams[unit.id].quiz.map((q) => q.correct) : null,
+  }))
+  await p.evaluate((entries) => {
+    for (const { id, answers } of entries) {
+      const key = 'bytetrail.sql.1.' + id
+      localStorage.setItem(key, JSON.stringify({ pass: 'independent', quiz: id !== 'B01.check' }))
+      if (answers) localStorage.setItem(key + '.exam', JSON.stringify(answers))
+    }
+  }, progress)
+  await p.reload()
+  await p.getByText('Answer the main question correctly.').waitFor()
+  assert.equal(await p.getByText('✓ Completed').count(), 0)
+  await p.evaluate(() => {
+    localStorage.setItem(
+      'bytetrail.sql.1.B01.check',
+      JSON.stringify({ pass: 'independent', quiz: true }),
+    )
+  })
+  await p.goto(base + '#/sql')
+  await p.getByRole('link', { name: /Course complete/ }).waitFor()
+  assert.equal(await p.getByRole('link', { name: /Resume ·/ }).count(), 0)
   assert.deepEqual(errors, [])
   console.log(catalog.length, 'workspaces passed at seven widths')
 } finally {

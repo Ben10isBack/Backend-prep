@@ -1,4 +1,4 @@
-import { Assessment, FollowUps, solved } from './SqlAssessment'
+import { Assessment, FollowUps, done } from './SqlAssessment'
 import { Lab } from './SqlLabs'
 import { useEffect, useState } from 'react'
 import { catalog } from '../../grading/sql/catalog.ts'
@@ -18,7 +18,7 @@ export function Reading({ l }: { l: Exercise }) {
       <div className="sqHead">
         <a href={'#/sql/' + l.unit.id}>← SQL path</a>
         <span>{l.unit.title}</span>
-        {state.pass && <small>✓ Completed</small>}
+        {done(l.id) && <small>✓ Completed</small>}
       </div>
       <div className="sqHero">
         <section>
@@ -93,7 +93,13 @@ export function Reading({ l }: { l: Exercise }) {
           </details>
           <FollowUps l={l} />
           {l.check && state.pass && (
-            <p>{solved(l.id) ? 'Module complete' : 'Finish both review questions.'}</p>
+            <p>
+              {!state.quiz
+                ? 'Answer the main question correctly.'
+                : done(l.id)
+                  ? 'Module complete'
+                  : 'Answer both review questions correctly.'}
+            </p>
           )}
         </section>
       </div>

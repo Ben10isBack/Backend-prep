@@ -1,0 +1,178 @@
+import { chromium } from 'playwright'
+import { createApp } from '../apps/api/server.ts'
+import { once } from 'node:events'
+import assert from 'node:assert/strict'
+process.env.SUPABASE_URL = 'https://phase2test.supabase.co'
+process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_mock'
+const app = createApp().listen(0, '127.0.0.1')
+await once(app, 'listening')
+const base = 'http://127.0.0.1:' + app.address().port + '/'
+const browser = await chromium.launch({ channel: 'chrome' })
+const rows = new Map()
+const errors = []
+let offline = false
+const note = 'bytetrail.practice.1.001@1.note'
+const who = (id) => ({ id, email: id + '@example.com', aud: 'authenticated', user_metadata: {} })
+async function device() {
+  const p = await browser.newPage()
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.setDefaultTimeout(6500)
+  globalThis.fetch = async (target, options) => {
+    assert.equal(target.origin, process.env.SUPABASE_URL)
+    assert.equal(options.headers.get('apikey'), process.env.SUPABASE_PUBLISHABLE_KEY)
+    const route = {
+      request: () => ({
+        url: () => target.href,
+        postDataJSON: () => (options.body ? JSON.parse(options.body.toString()) : {}),
+        headers: () => Object.fromEntries(options.headers),
+        method: () => options.method,
+      }),
+      fulfill: ({ status, json, headers }) =>
+        new Response(JSON.stringify(json), { status, headers }),
+    }
+    const req = route.request(),
+      url = new URL(req.url()),
+      body = req.postDataJSON() ?? {}
+    const id =
+      body.auth_code ??
+      body.email?.split('@')[0] ??
+      req.headers().authorization?.replace('Bearer token-', '')
+    const send = (json, status = 200) =>
+      route.fulfill({ status, json, headers: { 'Access-Control-Allow-Origin': '*' } })
+    if (url.pathname.endsWith('/recover')) return send({})
+    if (url.pathname.endsWith('/signup')) return send(who(id))
+    if (url.pathname.endsWith('/authorize')) {
+      const callback = new URL(url.searchParams.get('redirect_to'))
+      assert.equal(callback.origin, new URL(base).origin)
+      assert.ok(url.searchParams.get('code_challenge'))
+      callback.searchParams.set('code', url.searchParams.get('provider'))
+      return route.fulfill({
+        status: 302,
+        headers: {
+          Location: 'https://provider.invalid/?target=' + encodeURIComponent(callback.href),
+        },
+      })
+    }
+    if (url.pathname.endsWith('/token'))
+      return send({
+        user: who(id),
+        access_token: 'token-' + id,
+        refresh_token: 'test',
+        expires_in: 3600,
+        token_type: 'bearer',
+      })
+    if (url.pathname.endsWith('/logout')) return send({})
+    if (url.pathname.endsWith('/user')) return send({ ...who(id), user_metadata: body.data || {} })
+    if (url.pathname.endsWith('/learner_progress')) {
+      if (offline) return send({ message: 'offline' }, 403)
+      const row = rows.get(id)
+      if (req.method() === 'GET') return send(row ? [row] : [])
+      if (
+        req.method() === 'POST' ? !!row : url.searchParams.get('revision') !== 'eq.' + row?.revision
+      )
+        return send({}, 409)
+      rows.set(id, body)
+      return send({ revision: body.revision })
+    }
+    errors.push(url.pathname)
+    return send({}, 400)
+  }
+  await p.route('**/api/accounts/auth/v1/authorize**', async (route) => {
+    const result = await route.fetch({ maxRedirects: 0 })
+    assert.equal(result.status(), 302)
+    const location = new URL(result.headers().location).searchParams.get('target')
+    await route.fulfill({status:302, headers:{location}})
+  })
+  await p.goto(base)
+  const catalog = await p.request.get(base + 'api/catalog')
+  assert.equal((await catalog.json()).account, true)
+  assert.ok(!(await catalog.text()).includes(process.env.SUPABASE_PUBLISHABLE_KEY))
+  assert.ok(!JSON.stringify(catalog.headers()).includes(process.env.SUPABASE_URL))
+  return p
+}
+const click = (p, name) => p.getByRole('button', { name, exact: true }).click()
+async function login(p, id) {
+  await click(p, 'Sign in')
+  await p.getByLabel('Email', { exact: true }).fill(id + '@example.com')
+  await p.getByLabel('Password', { exact: true }).fill('test-password')
+  await p.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click()
+  await p.getByRole('button', { name: 'Account and sync' }).waitFor()
+}
+try {
+  const p = await device()
+  for (const width of [320, 360, 390, 480, 600, 768, 950, 1024, 1366]) {
+    await p.setViewportSize({ width, height: 800 })
+    await p.getByRole('button', { name: 'Sign in' }).waitFor()
+    assert.ok(
+      await p.evaluate(() => document.querySelector('nav').scrollWidth <= innerWidth),
+      String(width),
+    )
+  }
+  await p.evaluate((k) => localStorage.setItem(k, JSON.stringify('guest work')), note)
+  await login(p, 'alice')
+  await p.getByText(/Guest work found/).waitFor()
+  await click(p, 'Review guest progress')
+  await Promise.all([p.waitForEvent('load'), click(p, 'Import · prefer account')])
+  await click(p, 'Account and sync')
+  await click(p, 'Sync now')
+  await p.getByText('Up to date', { exact: true }).waitFor()
+  assert.equal(rows.get('alice').records[note], '"guest work"')
+  await p.getByLabel('Display name').fill('Alice')
+  await click(p, 'Save profile')
+  await p.getByText('Profile saved.').waitFor()
+  const q = await device()
+  await login(q, 'alice')
+  const cached = (p, id) =>
+    p.evaluate((id) => JSON.parse(localStorage.getItem('bytetrail.account.' + id)), id)
+  assert.equal((await cached(q, 'alice')).records[note], '"guest work"')
+  offline = true
+  await click(q, 'Account and sync')
+  await click(q, 'Sync now')
+  await q.getByText(/Sync unavailable/).waitFor()
+  offline = false
+  await q.evaluate((k) => {
+    const key = 'bytetrail.account.alice'
+    const current = JSON.parse(localStorage.getItem(key))
+    current.dirty = true
+    current.records[k] = '"local"'
+    localStorage.setItem(key, JSON.stringify(current))
+  }, note)
+  rows.get('alice').revision++
+  rows.get('alice').records[note] = '"remote"'
+  await click(q, 'Sync now')
+  await q.getByText('Choose which edits to keep').waitFor()
+  await Promise.all([q.waitForEvent('load'), click(q, 'Prefer this device')])
+  await click(q, 'Account and sync')
+  await q.getByText('Up to date', { exact: true }).waitFor()
+  assert.equal(rows.get('alice').records[note], '"local"')
+  await click(q, 'Sign out')
+  await login(q, 'bob')
+  assert.equal((await cached(q, 'bob')).records[note], undefined)
+  const reset = await device()
+  await click(reset, 'Sign in')
+  await click(reset, 'Create account')
+  await reset.getByLabel('Email', { exact: true }).fill('reset@example.com')
+  await reset.getByLabel('Password', { exact: true }).fill('test-password')
+  await click(reset, 'Create account')
+  await reset.getByText(/Check your email/).waitFor()
+  await click(reset, 'Back to sign in')
+  await click(reset, 'Forgot password?')
+  await reset.getByLabel('Email', { exact: true }).fill('reset@example.com')
+  await click(reset, 'Send reset link')
+  await reset.getByText(/If this account exists/).waitFor()
+  await reset.goto(base + '?account=reset&code=reset')
+  await reset.getByLabel('New password').fill('test-password-updated')
+  await click(reset, 'Update password')
+  await reset.getByText('Password updated.').waitFor()
+  for (const provider of ['Google', 'GitHub']) {
+    const oauth = await device()
+    await click(oauth, 'Sign in')
+    await click(oauth, 'Continue with ' + provider)
+    await oauth.getByText(provider.toLowerCase() + '@example.com').waitFor()
+  }
+  assert.deepEqual(errors, [])
+  console.log('Account browser checks passed')
+} finally {
+  await browser.close()
+  app.close()
+}

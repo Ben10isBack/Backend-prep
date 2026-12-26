@@ -3,6 +3,8 @@ import { executePractice } from '../../grading/practice/execute.ts'
 import { practice, editorial } from '../../grading/practice/index.ts'
 import express from 'express'
 import { resolve } from 'node:path'
+import { accounts, accountConfig } from './accounts.ts'
+import { privatePreview } from './preview.ts'
 import { execute } from '../../services/runner/sandbox/run.ts'
 import { grade } from '../../grading/node-js/beginner/grade.ts'
 import {
@@ -32,7 +34,14 @@ async function worker(path: string, body?: unknown, signal?: AbortSignal) {
     )
   return response.json()
 }
-export function createApp() {
+export function createApp(loadProfile = false, publicOrigin = '') {
+  const site = publicOrigin ? new URL(publicOrigin) : null
+  if (site && (site.protocol !== 'https:' || site.origin !== publicOrigin)) {
+    throw Error('PUBLIC_ORIGIN must be an HTTPS origin without a path or trailing slash.')
+  }
+  const account = accountConfig(loadProfile && !site)
+  if (site && !account) throw Error('Hosted mode requires Supabase server environment variables.')
+  if (site && token) throw Error('Hosted previews require the sandbox runner.')
   let running = 0
   const app = express()
   app.disable('x-powered-by')
@@ -40,23 +49,25 @@ export function createApp() {
     res.set('X-Content-Type-Options', 'nosniff')
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'",
     )
     next()
   })
+  if (site) app.use(privatePreview(site))
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store')
     const host = req.get('host')
     const origin = req.get('origin')
-    if (
-      !host ||
-      !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(host) ||
-      (origin && origin !== req.protocol + '://' + host)
-    ) {
-      return res.status(403).json({ message: 'Open ByteTrail from its local address.' })
+    const expected = site?.origin ?? req.protocol + '://' + host
+    const validHost = site
+      ? host?.toLowerCase() === site.host
+      : !!host && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(host)
+    if (!validHost || (origin && origin !== expected)) {
+      return res.status(403).json({ message: 'Open ByteTrail from its configured address.' })
     }
     next()
   })
+  if (account) app.use('/api/accounts', accounts(account))
   app.get(['/api/course', '/api/catalog'], async (req, res) => {
     const live = Boolean(token)
     if (
@@ -67,7 +78,9 @@ export function createApp() {
     )
       return res.status(503).json({ message: 'The configured Node worker is offline.' })
     const tracks = courses(live)
-    res.json(req.path === '/api/course' ? tracks[0] : { courses: tracks })
+    res.json(
+      req.path === '/api/course' ? tracks[0] : { courses: tracks, account: Boolean(account) },
+    )
   })
   app.get('/api/practice', (_req, res) => {
     res.json({ problems: practice.catalog })
@@ -194,5 +207,11 @@ if (process.argv[1] === resolve('apps/api/server.ts')) {
     await build({ configLoader: 'native', build: { watch: {}, minify: false } })
   }
   const port = Number(process.env.PORT || 5173)
-  createApp().listen(port, '127.0.0.1', () => console.log('ByteTrail at http://127.0.0.1:' + port))
+  const origin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL || ''
+  if (!origin && process.env.RENDER) throw Error('A hosted preview requires an HTTPS origin.')
+  createApp(true, origin).listen(port, origin ? '0.0.0.0' : '127.0.0.1', () =>
+    console.log(
+      origin ? 'ByteTrail hosted service ready' : 'ByteTrail at http://127.0.0.1:' + port,
+    ),
+  )
 }

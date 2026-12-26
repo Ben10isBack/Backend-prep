@@ -1,3 +1,4 @@
+import {progressStorage} from './learnerStorage.ts'
 import type { Files, Lesson, Report } from '../../packages/contracts/index.ts'
 export type Progress = {
   level?: string
@@ -140,7 +141,7 @@ export function createStore(storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   }
 }
 export const store = createStore(
-  () => localStorage,
+  () => progressStorage(),
   () => window.dispatchEvent(new Event('storage-error')),
 )
 export function visit(p: Progress, level: string, lesson?: Lesson): Progress {

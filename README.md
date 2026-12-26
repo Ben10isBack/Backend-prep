@@ -1,8 +1,46 @@
-# ByteTrail · JavaScript and Node.js backend development
+# ByteTrail · Backend development and SQL
+
+[Seven-phase roadmap](ROADMAP.md) · [Phase 1 findings](PHASE_1_AUDIT.md)
+
+Study 88 backend lessons and 120 SQL lessons with 30 SQL module checks. Each practice track has 50 problems.
+
+[Backend practice](http://127.0.0.1:5173/#/practice) · [Learn SQL](http://127.0.0.1:5173/#/sql) · [SQL practice](http://127.0.0.1:5173/#/sql/practice)
 
 [Open the learning path](http://127.0.0.1:5173) · [Beginner results](BEGINNER_REPORT.md) · [Intermediate results](INTERMEDIATE_REPORT.md) · [Advanced results](ADVANCED_REPORT.md) · [Milestone checklist](CHECKLIST.md) · [Local validation](VALIDATION.md)
 
 Build a workshop ticket API in 25 lessons across eight modules. Start with HTTP, add Express routes and validation, then test a persistent repair workflow across a restart. Continue with [Intermediate](http://127.0.0.1:5173/#/node-js/intermediate) for 36 more lessons across ten modules, including [Relational queries and reporting](http://127.0.0.1:5173/#/module/I01D) and [Authentication and sessions](http://127.0.0.1:5173/#/module/I02A), culminating in a parts reservation service. [Advanced](http://127.0.0.1:5173/#/node-js/advanced) adds 27 exercises across eight modules, starts with [System design foundations](http://127.0.0.1:5173/#/module/A00) and ends with a regional dispatch service.
+
+## Accounts and cloud progress
+
+Guest mode needs no credentials. To enable accounts locally, use a dedicated [Supabase project](https://supabase.com/dashboard).
+
+1. Run [supabase/progress.sql](supabase/progress.sql) in the project's SQL Editor. It creates the progress table and restricts rows to their owner. Test with two separate users before sharing the site.
+2. Keep configuration outside the repository. Use the format in [.env.example](.env.example) in `~/.bytetrail/accounts.env` under your private user profile, or set server environment variables. Use the project URL without a trailing slash and the **publishable** key from Connect. The server adds the key to requests to Supabase. The browser receives an enabled flag and uses the same-origin account routes. Sign-in redirects and session tokens can identify the project. Never commit real settings or put secrets in frontend code.
+3. In Authentication → URL Configuration set the local site URL to `http://127.0.0.1:5173`. Allow both [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) below. Use the same browser and origin for sign-up and recovery.
+
+   - `http://127.0.0.1:5173/?account=welcome`
+   - `http://127.0.0.1:5173/?account=reset`
+
+4. Enable email and password with email confirmation. For [Google](https://supabase.com/docs/guides/auth/social-login/auth-google) and [GitHub](https://supabase.com/docs/guides/auth/social-login/auth-github), register the callback shown by Supabase in each provider console. Enter each client ID and secret directly in the corresponding Supabase provider settings. Set up email delivery before public use.
+5. Restart ByteTrail, then check sign-up, confirmation, recovery and both social providers. Verify sync with two separate browser profiles and confirm another account cannot read the first account's progress.
+
+**Progress behavior** — Guest records stay separate. In Account → Review guest progress, preview the merge and choose which side wins on matching records. Backend lesson completions are combined. Settings → Progress backup exports the active workspace. Save copies before resolving conflicting drafts. Sign-out keeps a device cache per account. On shared computers use a private browser session and close it when finished.
+
+The app syncs after local saves and checks for newer copies on focus, on reconnect and once per minute while visible. Open Account to review conflicts. Pending changes can survive a temporary network outage in an open session. The site still requires the ByteTrail server to load.
+
+Run `node --test tests/accounts.test.ts` and, after building, `node tests/accounts-browser.mjs` with Chrome installed. The browser test uses simulated provider and database responses.
+
+## Hosted preview
+
+Use [Render Blueprints](https://dashboard.render.com/blueprints) with the repository's [render.yaml](render.yaml) on master. The blueprint selects a free web service and disables automatic deployments. Enter the two Supabase settings and a unique random `PREVIEW_PASSWORD` of at least 24 characters as private runtime values. Never use a learner password or an API key as the preview password. Render supplies the HTTPS origin automatically through `RENDER_EXTERNAL_URL`. Avoid setting `PUBLIC_ORIGIN` unless overriding it with a custom domain.
+
+The hostname is publicly reachable. A password gate protects the frontend, accounts, static assets and execution endpoints. Only `/healthz` is available without a preview session. The preview cookie expires after eight hours or when the service restarts. An idle free instance can restart, requiring another unlock. Use a private browser window on shared devices and sign out before closing it.
+
+Use a Node web service that runs the API and frontend together. Build with `npm ci && npm run build` using the Node version in `.nvmrc`. Start with `npm start`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` privately in the host's runtime environment. Leave Google and GitHub client secrets in Supabase.
+
+On other hosts, set `PUBLIC_ORIGIN` to the exact HTTPS site origin without a trailing slash. Hosted mode switches the listener from loopback to all interfaces and requires the hosting proxy to preserve the Host header and terminate HTTPS. Use the host-provided `PORT`. Without a hosted origin the app stays local. Hosted mode never reads the developer's local credentials file.
+
+In Supabase, set the site URL and add the hosted origin followed by `/?account=welcome` and `/?account=reset` to the redirect list. Keep the Supabase callback registered with Google and GitHub. Start with a private preview pending the runner review and load checks in the roadmap.
 
 ## Startup
 

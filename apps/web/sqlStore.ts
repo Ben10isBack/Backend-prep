@@ -1,7 +1,8 @@
+import {progressStorage} from './learnerStorage.ts'
 const prefix = 'bytetrail.sql.1.'
 export function read(key: string) {
   try {
-    return JSON.parse(localStorage.getItem(prefix + key) ?? 'null')
+    return JSON.parse(progressStorage().getItem(prefix + key) ?? 'null')
   } catch {
     return null
   }
@@ -31,7 +32,7 @@ export function record(id: string): Saved {
 }
 export function save(key: string, value: unknown) {
   try {
-    localStorage.setItem(prefix + key, JSON.stringify(value))
+    progressStorage().setItem(prefix + key, JSON.stringify(value))
   } catch {
     window.dispatchEvent(new Event('storage-error'))
   }
