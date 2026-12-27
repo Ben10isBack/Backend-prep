@@ -14,7 +14,7 @@ label{font-size:14px}input,button{display:block;width:100%;border-radius:9px;pad
 input{background:#090e0d;color:white;border:1px solid #52625f;margin:7px 0 18px}button{border:0;background:#75e6a0;color:#071811;font-weight:700;cursor:pointer}
 [role=alert]{color:#ffc572}</style></head><body>
 <main><strong>ByteTrail</strong><h1>Private preview</h1>
-<p>Enter the preview password to open ByteTrail. Your learner login comes next.</p>
+<p>This site is in private testing. Use the shared preview password here. Inside, sign in with email, Google or GitHub to sync your progress.</p>
 ${message ? '<p role="alert">' + message + '</p>' : ''}
 <form method="post" action="/_preview"><label>Preview password<input type="password" name="password" required autocomplete="current-password"></label>
 <button type="submit">Open ByteTrail</button></form></main></body></html>`
@@ -25,6 +25,10 @@ export function privatePreview(site: URL) {
     throw Error('Set PREVIEW_PASSWORD to a unique random value of 24–256 bytes.')
   const sessions = new Map<string, number>()
   const router = express.Router()
+  // A no-referrer document sends Origin: null on browser form submissions.
+  // Preserve the same-site origin on the unlock page, including retries.
+  const unlockPage = (res: express.Response, status: number, message: string) =>
+    res.set('Referrer-Policy', 'same-origin').status(status).send(screen(message))
   router.use((_req, res, next) => {
     res.set({
       'Cache-Control': 'private, no-store',
@@ -41,21 +45,23 @@ export function privatePreview(site: URL) {
   let failures = 0,
     until = 0
   router.post('/_preview', express.urlencoded({ extended: false, limit: '2kb' }), (req, res) => {
-    if (req.get('origin') !== site.origin) return res.sendStatus(403)
+    if (req.get('origin') !== site.origin)
+      return unlockPage(res, 403, 'Reopen the preview link in your browser and try again.')
     const now = Date.now()
     if (now >= until) {
       failures = 0
       until = now + 60000
     }
     if (failures >= 15)
-      return res
-        .set('Retry-After', String(Math.ceil((until - now) / 1000)))
-        .status(429)
-        .send(screen('Please wait a minute before trying again.'))
+      return unlockPage(
+        res.set('Retry-After', String(Math.ceil((until - now) / 1000))),
+        429,
+        'Please wait a minute before trying again.',
+      )
     const value = Buffer.from(typeof req.body?.password === 'string' ? req.body.password : '')
     if (value.length !== password.length || !timingSafeEqual(value, password)) {
       failures++
-      return res.status(401).send(screen('That preview password did not match.'))
+      return unlockPage(res, 401, 'That preview password did not match.')
     }
     for (const [id, expiry] of sessions) if (expiry <= now) sessions.delete(id)
     if (sessions.size >= 100) return res.sendStatus(429)
@@ -81,7 +87,7 @@ export function privatePreview(site: URL) {
       return res
         .status(401)
         .json({ message: 'Private preview. Reload and enter the preview password.' })
-    return res.status(401).send(screen(''))
+    return unlockPage(res, 401, '')
   })
   return router
 }
