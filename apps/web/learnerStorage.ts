@@ -99,6 +99,10 @@ export function combine(primary: RecordsMap, secondary: RecordsMap) {
   }
   return { records, added, conflicts }
 }
+export function sameRecords(a: RecordsMap, b: RecordsMap) {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
 export function strategy(local: Cache, remote: Copy) {
   if (remote.revision < local.revision) return 'stale'
   if (remote.revision === local.revision) return local.dirty ? 'push' : 'current'

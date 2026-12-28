@@ -1,11 +1,13 @@
 import { Worker } from 'node:worker_threads'
 import type { Job } from '../../../packages/contracts/index.ts'
-export const deadlineMs = 4000
+// Hosted workers can spend most of their elapsed time waiting for a CPU slice.
+const hosted = Boolean(process.env.RENDER || process.env.PUBLIC_ORIGIN)
+export const deadlineMs = hosted ? 18000 : 4000
 export function execute(input: Job, signal?: AbortSignal): Promise<unknown[][]> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(Error('Cancelled.'))
     const worker = new Worker(new URL('./worker.mjs', import.meta.url), {
-      workerData: input,
+      workerData: { ...input, hosted },
       env: {},
       execArgv: [],
       resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 12, stackSizeMb: 3 },

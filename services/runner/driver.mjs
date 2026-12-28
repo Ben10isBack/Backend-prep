@@ -293,7 +293,7 @@ export async function scenario(id, fn, { steps, option, schema }, dir, logs, ada
       const response = await fetch(origin + s.url, {
         method: s.method,
         redirect: 'manual',
-        signal: AbortSignal.timeout(1500),
+        signal: AbortSignal.timeout(adapter?.loopbackMs ?? 1500),
         headers: {
           ...(adapter ? { 'x-trail-job': adapter.nonce } : {}),
           ...(s.body !== undefined ? { 'content-type': s.type || 'application/json' } : {}),

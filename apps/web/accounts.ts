@@ -4,6 +4,7 @@ import {
   useLearnerStorage,
   empty,
   strategy,
+  sameRecords,
   validateCopy,
   combine,
   type Copy,
@@ -14,12 +15,43 @@ import { exportProgress } from './backup.ts'
 export let client: SupabaseClient | undefined
 export let user: User | undefined
 export let username = ''
-export async function loadProfile() {
+// Allow a round trip through the hosted proxy, which has its own 16s upstream limit.
+const accountSignal = () => AbortSignal.timeout(24000)
+let profileRequest: Promise<void> | undefined
+export let loadingProfile = false
+let profileTimer: number
+let profileRetries = 0
+export function loadProfile() {
+  if (profileRequest) return profileRequest
+  clearTimeout(profileTimer)
+  loadingProfile = true
+  profileRequest = fetchProfile()
+    .then(() => {
+      profileRetries = 0
+    })
+    .catch((error) => {
+      if (!username && profileRetries < 2) {
+        profileTimer = window.setTimeout(refreshMissingProfile, [2500, 10000][profileRetries++])
+      }
+      throw error
+    })
+    .finally(() => {
+      profileRequest = undefined
+      loadingProfile = false
+      emit()
+    })
+  emit()
+  return profileRequest
+}
+function refreshMissingProfile() {
+  if (!username && navigator.onLine) void loadProfile().catch(() => undefined)
+}
+async function fetchProfile() {
   if (!client || !user) return
   const db = client.from('learner_profiles')
   const uid = user.id
   const read = () =>
-    db.select('username').eq('user_id', uid).abortSignal(AbortSignal.timeout(6000)).maybeSingle()
+    db.select('username').eq('user_id', uid).abortSignal(accountSignal()).maybeSingle()
   try {
     let result = await read()
     if (!result.error && !result.data) {
@@ -27,7 +59,7 @@ export async function loadProfile() {
       const created = await db
         .insert({ user_id: uid })
         .select('username')
-        .abortSignal(AbortSignal.timeout(6000))
+        .abortSignal(accountSignal())
         .single()
       result = created.error?.code === '23505' ? await read() : created
     }
@@ -48,7 +80,7 @@ export async function rename(input: string) {
     .eq('user_id', user.id)
     .eq('username', username)
     .select('username')
-    .abortSignal(AbortSignal.timeout(8000))
+    .abortSignal(accountSignal())
     .single()
   if (error?.code === '23505') throw Error('That username is taken. Try another.')
   if (!data) throw Error('Could not confirm the change. Reload your profile and retry.')
@@ -69,6 +101,14 @@ export let pending: Copy | undefined
 let cache: ReturnType<typeof learnerStorage> | undefined
 let busy = false
 let timer: number
+let retryTimer: number
+let failures = 0
+function scheduleRetry() {
+  clearTimeout(retryTimer)
+  if (failures < 3 && navigator.onLine) {
+    retryTimer = window.setTimeout(() => void sync(), [3000, 9000, 24000][failures++])
+  }
+}
 const emit = () => window.dispatchEvent(new Event('account-change'))
 function report(text: string) {
   status = text
@@ -108,6 +148,7 @@ export function resolveConflict(preferDevice: boolean) {
 }
 export async function sync(starting = false) {
   if (!client || !user || !cache || busy || pending) return
+  clearTimeout(retryTimer)
   busy = true
   const db = client.from('learner_progress'),
     uid = user.id
@@ -115,11 +156,22 @@ export async function sync(starting = false) {
     const { data, error } = await db
       .select('revision,records')
       .eq('user_id', uid)
-      .abortSignal(AbortSignal.timeout(6500))
+      .abortSignal(accountSignal())
       .maybeSingle()
     if (error) throw error
     const remote: Copy = data ? validateCopy(data) : empty()
     const local = cache.read()
+    // If the write succeeded but the reply was lost, acknowledge only the exact same copy.
+    if (
+      local.dirty &&
+      remote.revision === local.revision + 1 &&
+      sameRecords(local.records, remote.records)
+    ) {
+      cache.write({ ...remote, dirty: false })
+      failures = 0
+      report('Up to date')
+      return
+    }
     const action = strategy(local, remote)
     if (action === 'stale') throw Error()
     if (action === 'conflict' || (action === 'pull' && !starting)) {
@@ -135,7 +187,7 @@ export async function sync(starting = false) {
         local.revision === 0
           ? db.insert({ ...values, user_id: uid })
           : db.update(values).eq('user_id', uid).eq('revision', local.revision)
-      const result = await query.select('revision').abortSignal(AbortSignal.timeout(8000)).single()
+      const result = await query.select('revision').abortSignal(accountSignal()).single()
       if (result.error || !result.data) throw Error()
       const now = cache.read()
       if (now.revision === local.revision)
@@ -145,8 +197,11 @@ export async function sync(starting = false) {
           dirty: JSON.stringify(now.records) !== JSON.stringify(local.records),
         })
     }
-    report(cache.read().dirty ? 'Saved here · sync pending' : 'Up to date')
+    failures = 0
+    if (cache.read().dirty) changed()
+    else report('Up to date')
   } catch {
+    scheduleRetry()
     report('Sync unavailable · retry or export a backup')
   } finally {
     busy = false
@@ -184,11 +239,17 @@ export async function setup(config?: boolean) {
       notice = 'Guest work found. Review guest progress to import it, or close to keep it separate.'
     }
     useLearnerStorage(cache.view, user.id)
-    await Promise.all([sync(true), loadProfile().catch(() => undefined)])
-    window.addEventListener('online', () => void sync())
-    window.addEventListener('focus', () => void sync())
+    // Profile data is independent of progress and should never block the course.
+    refreshMissingProfile()
+    await sync(true)
+    function refresh() {
+      refreshMissingProfile()
+      void sync()
+    }
+    window.addEventListener('online', refresh)
+    window.addEventListener('focus', refresh)
     window.setInterval(() => {
-      if (!document.hidden) void sync()
+      if (!document.hidden) refresh()
     }, 60000)
   }
   client.auth.onAuthStateChange((event, session) => {

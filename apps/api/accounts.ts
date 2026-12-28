@@ -49,7 +49,7 @@ export function accounts(config: NonNullable<ReturnType<typeof accountConfig>>) 
           headers,
           body: req.body,
           redirect: 'manual',
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(16000),
         })
         if (response.status >= 300 && response.status < 400) {
           const redirect = response.headers.get('location')

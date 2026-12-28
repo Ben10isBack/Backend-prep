@@ -15,7 +15,14 @@ const Database =
   cases.some((c) => c.schema) || [15, 16, 17, 22, 23].includes(id)
     ? await (await import('./sqlite.mjs')).openEngine(id)
     : undefined
-const end = Date.now() + 2700
+// Keep per-case and aggregate execution budgets independent of host contention.
+// The parent also terminates the whole worker on a fixed wall-clock deadline.
+function elapsed() {
+  if (!workerData.hosted || typeof process.threadCpuUsage !== 'function') return performance.now()
+  const { user, system } = process.threadCpuUsage()
+  return (user + system) / 1000
+}
+const end = elapsed() + 2700
 const timeout = 'Time limit reached. Check loops and unresolved promises.'
 function bounded(s, max = 32768) {
   if (typeof s !== 'string' || Buffer.byteLength(s) > max)
@@ -83,10 +90,10 @@ function bridge(ctx, logs, state) {
 function engine(ctx, entry, logs) {
   const state = {}
   const rt = ctx.runtime
-  const until = Math.min(end, Date.now() + 600)
+  const until = Math.min(end, elapsed() + 600)
   rt.setMemoryLimit(12 * 1024 * 1024)
   rt.setMaxStackSize(384 * 1024)
-  rt.setInterruptHandler(() => Date.now() >= until)
+  rt.setInterruptHandler(() => elapsed() >= until)
   rt.setModuleLoader((name) => {
     if (Object.hasOwn(files, name)) return files[name]
     if (Object.hasOwn(builtin, name)) return builtin[name]
@@ -103,7 +110,7 @@ function engine(ctx, entry, logs) {
       } finally {
         err.dispose()
       }
-      throw Error(Date.now() >= until || msg === 'interrupted' ? timeout : msg)
+      throw Error(elapsed() >= until || msg === 'interrupted' ? timeout : msg)
     }
     if (typeof result.value === 'number') return result.value
     return result.value.consume((h) =>
@@ -114,7 +121,7 @@ function engine(ctx, entry, logs) {
     check(ctx.evalCode(src, 'work.js', { type: 'global' }), read)
   function flush() {
     do {
-      if (Date.now() >= until) throw Error(timeout)
+      if (elapsed() >= until) throw Error(timeout)
     } while (check(rt.executePendingJobs(64)) === 64)
   }
   bridge(ctx, logs, state)
@@ -133,7 +140,7 @@ function engine(ctx, entry, logs) {
       : 'import "./service.test.js"'
   check(ctx.evalCode(main, 'main.js', { type: 'module' }))
   flush()
-  const adapter = { Database, nonce: randomUUID(), error: null }
+  const adapter = { Database, loopbackMs: workerData.hosted ? 6000 : undefined, nonce: randomUUID(), error: null }
   const run = (kind, data, db) => {
     state.db = db
     evaluate('__work(' + JSON.stringify({ kind, data, option: entry.option, id }) + ')')
@@ -168,7 +175,7 @@ function engine(ctx, entry, logs) {
         headers: { 'content-type': 'application/json', 'x-trail-job': adapter.nonce },
         redirect: 'error',
         body: JSON.stringify(data),
-        signal: AbortSignal.timeout(500),
+        signal: AbortSignal.timeout(adapter.loopbackMs ?? 500),
       })
       const value = { status: response.status, body: await response.json().catch(() => null) }
       evaluate('__resolve(' + JSON.stringify(value) + ')')
@@ -327,11 +334,11 @@ for (const [n, entry] of cases.entries()) {
     const msg = String(e.message || 'Execution failed. Check your handler.').slice(0, 240)
     if (
       /time limit|interrupt|syntax error|out of memory|output limit/i.test(msg) ||
-      Date.now() >= end
+      elapsed() >= end
     ) {
       parentPort.postMessage({
         error:
-          Date.now() >= end || /interrupt/i.test(msg)
+          elapsed() >= end || /interrupt/i.test(msg)
             ? timeout
             : /out of memory/i.test(msg)
               ? 'Out of memory. Reduce large arrays or strings.'

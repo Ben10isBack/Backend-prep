@@ -12,6 +12,8 @@ const rows = new Map()
 const profiles = new Map()
 const errors = []
 let offline = false
+let failProfile = false
+let loseResponse = false
 const note = 'bytetrail.practice.1.001@1.note'
 const who = (id) => ({ id, email: id + '@example.com', aud: 'authenticated', user_metadata: {} })
 async function device() {
@@ -65,6 +67,10 @@ async function device() {
     if (url.pathname.endsWith('/logout')) return send({})
     if (url.pathname.endsWith('/user')) return send({ ...who(id), user_metadata: body.data || {} })
     if (url.pathname.endsWith('/learner_profiles')) {
+      if (failProfile && req.method() === 'GET') {
+        failProfile = false
+        return send({ message: 'temporarily unavailable' }, 408)
+      }
       const profile = profiles.get(id)
       if (req.method() === 'GET') return send(profile ? [profile] : [])
       if (req.method() === 'POST') assert.equal(body.user_id, id)
@@ -84,6 +90,10 @@ async function device() {
       )
         return send({}, 409)
       rows.set(id, body)
+      if (loseResponse) {
+        loseResponse = false
+        return send({ message: 'response lost' }, 408)
+      }
       return send({ revision: body.revision })
     }
     errors.push(url.pathname)
@@ -147,13 +157,15 @@ try {
   await click(p, 'Save profile')
   await p.getByText('Profile saved.').waitFor()
   const q = await device()
+  failProfile = true
   await login(q, 'alice')
   const cached = (p, id) =>
     p.evaluate((id) => JSON.parse(localStorage.getItem('bytetrail.account.' + id)), id)
   assert.equal((await cached(q, 'alice')).records[note], '"guest work"')
-  offline = true
   await click(q, 'Account and sync')
-  await q.getByText('@alice_123').waitFor()
+  await q.getByText('@alice_123').waitFor({ timeout: 10000 })
+  assert.equal(failProfile, false)
+  offline = true
   await click(q, 'Close dialog')
   await q.getByRole('link', { name: 'Dashboard' }).click()
   await q.getByRole('heading', { name: '@alice_123' }).waitFor()
@@ -183,6 +195,20 @@ try {
   await click(q, 'Account and sync')
   await q.getByText('Up to date', { exact: true }).waitFor()
   assert.equal(rows.get('alice').records[note], '"local"')
+  const before = rows.get('alice').revision
+  await q.evaluate((k) => {
+    const key = 'bytetrail.account.alice'
+    const current = JSON.parse(localStorage.getItem(key))
+    current.dirty = true
+    current.records[k] = '"saved despite disconnect"'
+    localStorage.setItem(key, JSON.stringify(current))
+  }, note)
+  loseResponse = true
+  await click(q, 'Sync now')
+  await q.getByText(/Sync unavailable/).waitFor()
+  await q.getByText('Up to date', { exact: true }).waitFor({ timeout: 12000 })
+  assert.equal(rows.get('alice').revision, before + 1)
+  assert.equal((await cached(q, 'alice')).dirty, false)
   await click(q, 'Sign out')
   await login(q, 'bob')
   await click(q, 'Account and sync')

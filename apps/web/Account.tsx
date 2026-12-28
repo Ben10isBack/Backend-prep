@@ -84,7 +84,10 @@ function Username() {
         </form>
       )}
       {feedback && <div role="status">{feedback}</div>}
-      {(!account.username || (editing && feedback)) && (
+      {account.loadingProfile && !account.username && (
+        <small role="status">Loading username…</small>
+      )}
+      {!account.loadingProfile && (!account.username || (editing && feedback)) && (
         <button disabled={busy} onClick={() => void save()}>
           Reload profile
         </button>
