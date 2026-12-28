@@ -366,7 +366,8 @@ function Workspace({
       const response = await fetch('/api/practice/attempt', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(18000)]),
+        // The hosted worker alone can take 18 seconds. Allow for transport and startup too.
+        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(45000)]),
         body: JSON.stringify(data),
       })
       const result: Report = await response.json()
@@ -405,7 +406,14 @@ function Workspace({
     } catch (e) {
       if (timed && !ctrl.signal.aborted)
         updateRound((prev) => (prev ? { ...prev, pending: false, ungraded: true } : prev))
-      if (!ctrl.signal.aborted) fail(e instanceof Error ? e.message : 'Could not run the code.')
+      if (!ctrl.signal.aborted)
+        fail(
+          e instanceof Error && e.name === 'TimeoutError'
+            ? 'The server took too long to respond. Your code is still in the editor. Try again.'
+            : e instanceof Error
+              ? e.message
+              : 'Could not run the code.',
+        )
     } finally {
       if (active.current === ctrl) {
         active.current = null
