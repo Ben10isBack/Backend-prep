@@ -1,0 +1,24 @@
+.studyTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+  font: 13px/1.5 var(--mono);
+  color: var(--muted);
+}
+.studyTools button[aria-pressed='true'],
+.studyTools button[aria-expanded='true'] {
+  color: var(--mint);
+}
+.studyTools textarea {
+  flex: 1 0 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: 10px;
+  border-radius: 7px;
+  border: 1px solid var(--edge);
+  background: #0b0d0d;
+  color: var(--ink);
+  font: inherit;
+}

@@ -9,6 +9,7 @@ await once(app, 'listening')
 const base = 'http://127.0.0.1:' + app.address().port + '/'
 const browser = await chromium.launch({ channel: 'chrome' })
 const rows = new Map()
+const profiles = new Map()
 const errors = []
 let offline = false
 const note = 'bytetrail.practice.1.001@1.note'
@@ -63,6 +64,17 @@ async function device() {
       })
     if (url.pathname.endsWith('/logout')) return send({})
     if (url.pathname.endsWith('/user')) return send({ ...who(id), user_metadata: body.data || {} })
+    if (url.pathname.endsWith('/learner_profiles')) {
+      const profile = profiles.get(id)
+      if (req.method() === 'GET') return send(profile ? [profile] : [])
+      if (req.method() === 'POST') assert.equal(body.user_id, id)
+      else assert.equal(url.searchParams.get('username'), 'eq.' + profile.username)
+      const username = body.username ?? 'learner_' + id
+      if ([...profiles.values()].some((p) => p.username === username))
+        return send({ code: '23505', message: 'duplicate' }, 409)
+      profiles.set(id, { username })
+      return send({ username })
+    }
     if (url.pathname.endsWith('/learner_progress')) {
       if (offline) return send({ message: 'offline' }, 403)
       const row = rows.get(id)
@@ -81,7 +93,7 @@ async function device() {
     const result = await route.fetch({ maxRedirects: 0 })
     assert.equal(result.status(), 302)
     const location = new URL(result.headers().location).searchParams.get('target')
-    await route.fulfill({status:302, headers:{location}})
+    await route.fulfill({ status: 302, headers: { location } })
   })
   await p.goto(base)
   const catalog = await p.request.get(base + 'api/catalog')
@@ -109,6 +121,13 @@ try {
     )
   }
   await p.evaluate((k) => localStorage.setItem(k, JSON.stringify('guest work')), note)
+  await p.evaluate(() =>
+    localStorage.setItem('bytetrail.sql.1.Q01', JSON.stringify({ pass: 'guided' })),
+  )
+  await click(p, 'Sign in')
+  await click(p, 'Guest progress +')
+  await p.getByText('1 / 50', { exact: true }).waitFor()
+  await click(p, 'Close dialog')
   await login(p, 'alice')
   await p.getByText(/Guest work found/).waitFor()
   await click(p, 'Review guest progress')
@@ -117,6 +136,13 @@ try {
   await click(p, 'Sync now')
   await p.getByText('Up to date', { exact: true }).waitFor()
   assert.equal(rows.get('alice').records[note], '"guest work"')
+  await click(p, 'Edit username')
+  await p.getByLabel('Username', { exact: true }).fill('12!')
+  await click(p, 'Save username')
+  await p.getByText('Choose a valid username.').waitFor()
+  await p.getByLabel('Username', { exact: true }).fill('Alice_123')
+  await click(p, 'Save username')
+  await p.getByText('@alice_123').waitFor()
   await p.getByLabel('Display name').fill('Alice')
   await click(p, 'Save profile')
   await p.getByText('Profile saved.').waitFor()
@@ -127,6 +153,18 @@ try {
   assert.equal((await cached(q, 'alice')).records[note], '"guest work"')
   offline = true
   await click(q, 'Account and sync')
+  await q.getByText('@alice_123').waitFor()
+  await click(q, 'Close dialog')
+  await q.getByRole('link', { name: 'Dashboard' }).click()
+  await q.getByRole('heading', { name: '@alice_123' }).waitFor()
+  await q.getByRole('button', { name: 'Notes (1)', exact: true }).click()
+  await q.getByText('guest work', { exact: true }).waitFor()
+  await click(q, 'Edit profile')
+  await click(q, 'Close dialog')
+  await q.getByRole('link', { name: 'ByteTrail home' }).click()
+  await click(q, 'Account and sync')
+  await click(q, 'My progress +')
+  await q.getByText('1 / 50', { exact: true }).waitFor()
   await click(q, 'Sync now')
   await q.getByText(/Sync unavailable/).waitFor()
   offline = false
@@ -147,6 +185,12 @@ try {
   assert.equal(rows.get('alice').records[note], '"local"')
   await click(q, 'Sign out')
   await login(q, 'bob')
+  await click(q, 'Account and sync')
+  await click(q, 'Edit username')
+  await q.getByLabel('Username', { exact: true }).fill('ALICE_123')
+  await click(q, 'Save username')
+  await q.getByText(/username is taken/).waitFor()
+  await q.getByText('@learner_bob').waitFor()
   assert.equal((await cached(q, 'bob')).records[note], undefined)
   const reset = await device()
   await click(reset, 'Sign in')

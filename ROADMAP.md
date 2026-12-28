@@ -1,6 +1,6 @@
 # ByteTrail roadmap
 
-**Current milestone — Private preview before Phase 3**
+**Current milestone — Phase 3 — Personal dashboard**
 [Review findings and test results](PHASE_1_AUDIT.md) · [Setup](README.md)
 
 Check a box only after verifying the result. Keep partial work open. The remaining Phase 1 items are tracked below.
@@ -43,18 +43,19 @@ Check a box only after verifying the result. Keep partial work open. The remaini
 
 - [x] Add a password gate for hosted pages, static assets, accounts and exercise APIs.
 - [x] Configure Render Free with manual deployments and server-only settings.
-- [ ] Deploy the preview and verify access controls on the hosted URL.
-- [ ] Register hosted callbacks in Supabase, then check sign-in and progress sync.
+- [x] Deploy on Render Free and verify the live health check, password page and signed-out catalog restriction.
+- [x] Register the hosted confirmation and recovery callbacks in Supabase.
+- [ ] Check hosted sign-in and progress sync.
 - [ ] Check hosted editor execution and resource limits before expanding access.
 
 ## Phase 3 — Personal dashboard
 
 Build one view across both tracks, reusing the progress and practice tools already present.
 
-- [ ] Show progress by track and solved counts by difficulty.
-- [ ] Add resume links, recommended next steps and weak-topic review.
-- [ ] Add submission history, bookmarks and personal notes across tracks.
-- [ ] Show daily goals, current and longest streaks, activity heatmap and statistics.
+- [x] Show progress by track and solved counts by difficulty.
+- [x] Add resume links, recommended next steps and weak-topic review.
+- [x] Add submission history, bookmarks and personal notes across tracks.
+- [x] Show daily goals, current and longest streaks, activity heatmap and statistics.
 
 ## Phase 4 — Interview preparation
 

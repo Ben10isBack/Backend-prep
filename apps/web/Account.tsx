@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { CircleUserRound, Cloud, CloudOff } from 'lucide-react'
 import { Modal } from './Modal'
 import * as account from './accounts'
@@ -6,13 +6,105 @@ import { combine } from './learnerStorage'
 import { BackupPanel } from './BackupPanel'
 import './account.css'
 
-export function Account() {
+import type { Catalog } from '../../packages/contracts/index.ts'
+const ProgressSummary = lazy(() => import('./ProgressSummary'))
+
+function Username() {
+  const [feedback, say] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [editing, edit] = useState(false)
+  async function save(value?: string) {
+    setBusy(true)
+    say('')
+    try {
+      if (value === undefined) await account.loadProfile()
+      else await account.rename(value)
+      edit(false)
+      say(value === undefined ? 'Profile refreshed.' : 'Username saved.')
+    } catch (error) {
+      say(error instanceof Error ? error.message : 'Please retry.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="username">
+      {account.username && (
+        <div className="authRow">
+          <strong>@{account.username}</strong>
+          {!editing && (
+            <button
+              onClick={() => {
+                say('')
+                edit(true)
+              }}
+            >
+              Edit username
+            </button>
+          )}
+        </div>
+      )}
+      {editing && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save(String(new FormData(e.currentTarget).get('username')))
+          }}
+        >
+          <label>
+            Username
+            <input
+              name="username"
+              required
+              maxLength={24}
+              autoCapitalize="none"
+              spellCheck={false}
+              defaultValue={account.username}
+            />
+          </label>
+          <p>
+            Start with a letter. Use 3–24 letters (a–z), digits or underscores. Names are saved in
+            lowercase. Changing yours frees the old name.
+          </p>
+          <div className="authRow">
+            <button disabled={busy} className="primary">
+              Save username
+            </button>
+            <button
+              disabled={busy}
+              type="button"
+              onClick={() => {
+                edit(false)
+                say('')
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {feedback && <div role="status">{feedback}</div>}
+      {(!account.username || (editing && feedback)) && (
+        <button disabled={busy} onClick={() => void save()}>
+          Reload profile
+        </button>
+      )}
+    </div>
+  )
+}
+export function Account({ courses }: Catalog) {
+  const [summary, expand] = useState(false)
   const [open, show] = useState(!!account.notice)
   const [, refresh] = useState(0)
   useEffect(() => {
     const update = () => refresh((n) => n + 1)
+    const showAccount = () => show(true)
     window.addEventListener('account-change', update)
-    return () => window.removeEventListener('account-change', update)
+    window.addEventListener('open-account', showAccount)
+    return () => {
+      window.removeEventListener('account-change', update)
+      window.removeEventListener('open-account', showAccount)
+    }
   }, [])
   const warning = account.pending || account.status.includes('unavailable')
   return (
@@ -41,6 +133,18 @@ export function Account() {
             show(false)
           }}
         >
+          {!account.recovery && (
+            <div className="summaryToggle">
+              <button aria-expanded={summary} onClick={() => expand(!summary)}>
+                {account.user ? 'My progress' : 'Guest progress'} {summary ? '−' : '+'}
+              </button>
+              {summary && (
+                <Suspense fallback={<p>Loading progress…</p>}>
+                  <ProgressSummary courses={courses} />
+                </Suspense>
+              )}
+            </div>
+          )}
           <Panel close={() => show(false)} />
         </Modal>
       )}
@@ -95,6 +199,7 @@ function Panel({ close }: { close: () => void }) {
       {user && !reset ? (
         <>
           <small>PROFILE</small>
+          <Username />
           <strong>{user.email}</strong>
           <form
             onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { logAttempt, putSaved } from './activity'
 import { owner } from './learnerStorage'
 import { PracticeStudy, Journal } from './PracticeStudy'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -276,6 +277,8 @@ function Workspace({
   controls: React.ReactNode
   ended: boolean
 }) {
+  const activityId = 'practice.1.' + p.id + '@' + p.revision
+  useEffect(() => putSaved('last.Backend', activityId), [activityId])
   const [star, bookmark] = useState(() => practiceStore.bookmarked(p))
   const scratch = !entry.available
   const [saved] = useState(
@@ -394,8 +397,11 @@ function Workspace({
         )
       }
       setReport(result)
+      const at = Date.now()
+      if (result.mode === 'submit' && result.results.length)
+        logAttempt(activityId, result.passed && result.results.every((r) => r.ok), at)
       practiceStore.record(p, result)
-      practiceStore.snapshot(p, result, files)
+      practiceStore.snapshot(p, result, files, at)
     } catch (e) {
       if (timed && !ctrl.signal.aborted)
         updateRound((prev) => (prev ? { ...prev, pending: false, ungraded: true } : prev))

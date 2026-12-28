@@ -77,6 +77,24 @@ export function combine(primary: RecordsMap, secondary: RecordsMap) {
         visits: { ...b.visits, ...a.visits },
         passed: [...new Set([...a.passed, ...b.passed])],
       })
+    } else if (/^bytetrail\.node\.1\.dashboard\.\d{4}-\d{2}-\d{2}$/.test(k)) {
+      // Offline attempts on the same day may overlap between devices.
+      const a = JSON.parse(primary[k]),
+        b = JSON.parse(v)
+      if (!Array.isArray(a) || !Array.isArray(b)) {
+        conflicts++
+        continue
+      }
+      const unique = new Map()
+      for (const row of [...a, ...b]) {
+        if (
+          typeof row?.id === 'string' &&
+          Number.isSafeInteger(row.at) &&
+          typeof row.passed === 'boolean'
+        )
+          unique.set(row.id + ':' + row.at, row)
+      }
+      records[k] = JSON.stringify([...unique.values()].sort((x, y) => y.at - x.at).slice(0, 100))
     } else conflicts++
   }
   return { records, added, conflicts }

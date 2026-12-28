@@ -1,3 +1,57 @@
+@media (max-width: 1120px) {
+  header nav .dashLink span {
+    display: none;
+  }
+  header nav .dashLink svg {
+    display: block;
+  }
+  header nav:has(.dashLink) {
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  header nav .guide span,
+  header nav .logo svg {
+    display: none;
+  }
+  header nav .learn {
+    margin-left: 0;
+  }
+}
+@media (max-width: 420px) {
+  header nav:has(.dashLink) {
+    gap: 7px;
+    padding: 0 2%;
+  }
+  header nav .settings {
+    padding-left: 5px;
+  }
+}
+.username,
+.accountStats {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.summaryToggle {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.summaryToggle button,
+.accountStats strong,
+.username strong {
+  color: var(--mint);
+}
+.accountStats {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.accountStats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
 nav .accountButton {
   color: var(--mint);
   font-size: 13px;

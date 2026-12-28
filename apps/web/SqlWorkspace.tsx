@@ -1,3 +1,5 @@
+import { StudyTools } from './StudyTools'
+import { logAttempt, putSaved } from './activity'
 import { sheet } from '../../content/sql/sheet.ts'
 import { sheetSchema } from '../../grading/sql/sheetData.ts'
 import { Assessment, FollowUps, solved } from './SqlAssessment'
@@ -118,6 +120,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
   useEffect(() => {
     const ctrl = new AbortController()
     save(practice ? 'practiceLast' : 'last', id)
+    putSaved('last.SQL', 'sql.1.' + id)
     request<Preview>(id, 'preview', '', ctrl.signal)
       .then(load)
       .catch((e) => {
@@ -143,6 +146,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
     const history = [draft, ...(state.history ?? []).filter((s) => s !== draft)].slice(0, 5)
     try {
       const r = await request<Result>(id, mode, draft)
+      if (mode === 'submit') logAttempt('sql.1.' + id, r.passed)
       show(r)
       update({
         history,
@@ -256,6 +260,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
                 · {id}
               </small>
               <h1>{l.title}</h1>
+              <StudyTools id={'sql.1.' + l.id} />
               <Assessment l={l} changed={() => recheck((x) => x + 1)} />
               {id === 'S01.1' && (
                 <p>

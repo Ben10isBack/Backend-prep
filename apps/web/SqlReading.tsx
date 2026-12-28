@@ -1,3 +1,5 @@
+import { StudyTools } from './StudyTools'
+import { logAttempt, putSaved } from './activity'
 import { Assessment, FollowUps, done } from './SqlAssessment'
 import { Lab } from './SqlLabs'
 import { useEffect, useState } from 'react'
@@ -12,7 +14,10 @@ export function Reading({ l }: { l: Exercise }) {
   const [, refresh] = useState(0)
   const idx = catalog.indexOf(l),
     next = catalog[idx + 1]
-  useEffect(() => save('last', l.id), [l.id])
+  useEffect(() => {
+    save('last', l.id)
+    putSaved('last.SQL', 'sql.1.' + l.id)
+  }, [l.id])
   return (
     <main className="sq sqHome">
       <div className="sqHead">
@@ -26,6 +31,7 @@ export function Reading({ l }: { l: Exercise }) {
             {l.id} · {l.check ? 'MODULE CHECK' : 'CONCEPT LAB'}
           </small>
           <h1>{l.title}</h1>
+          <StudyTools id={'sql.1.' + l.id} />
           <p>{l.concept}</p>
           <Lab l={l} />
           <Assessment l={l} changed={() => refresh((x) => x + 1)} />
@@ -69,6 +75,7 @@ export function Reading({ l }: { l: Exercise }) {
                     quiz: ok,
                     pass: ok ? ('independent' as const) : state.pass,
                   }
+                  logAttempt('sql.1.' + l.id, ok)
                   save(l.id, v)
                   put(v)
                 }}

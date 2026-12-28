@@ -1,3 +1,5 @@
+import { StudyTools } from './StudyTools'
+import { logAttempt, putSaved } from './activity'
 import { VisualLab } from './VisualLab'
 import { DesignLab } from './DesignLab'
 import { Isolation } from './Isolation'
@@ -76,6 +78,7 @@ export function LessonPage({
   }
   useEffect(() => {
     save('visit.' + key(l), true)
+    putSaved('last.Backend', 'node.1.' + key(l))
     if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0)
   }, [pane])
   useEffect(
@@ -151,6 +154,8 @@ export function LessonPage({
         return
       }
       setReport(data)
+      if (!scratch && data.mode === 'submit' && data.results.length)
+        logAttempt('node.1.' + key(l), data.passed && data.results.every((r) => r.ok))
       if (
         !scratch &&
         data.mode === 'submit' &&
@@ -214,6 +219,7 @@ export function LessonPage({
             <small>{wasPassed ? '✓ Passed' : l.minutes + ' min'}</small>
           </div>
           <h1>{l.title}</h1>
+          <StudyTools id={'node.1.' + key(l)} />
           {oldDraft && (
             <details>
               <summary>New lesson revision · view your previous draft</summary>

@@ -1,0 +1,269 @@
+.dash {
+  width: min(1080px, 92%);
+  margin: 36px auto 76px;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashHead,
+.dashBox .bar,
+.dashBox h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dashHead {
+  justify-content: space-between;
+  padding: 8px 0 10px;
+}
+.dashHead > div {
+  min-width: 0;
+}
+.dashHead small {
+  letter-spacing: 2px;
+  color: var(--mint);
+  font-weight: bold;
+}
+.dashHead h1 {
+  font-size: clamp(24px, 4vw, 36px);
+  overflow-wrap: anywhere;
+  letter-spacing: -1.4px;
+}
+.dash p,
+.dashBox {
+  font-size: 14px;
+  color: var(--muted);
+}
+.dashGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.dashBox {
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 24px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  --tone: var(--mint);
+}
+.dashBox h2,
+.dashBox strong,
+.dashBox b {
+  color: var(--ink);
+}
+.dashBox h2 svg,
+.dashBox a,
+.dashMetric strong {
+  color: var(--tone);
+}
+.dashGrid > .dashBox:nth-child(2) {
+  --tone: var(--orange);
+}
+.dashBox a:hover {
+  text-decoration: underline;
+}
+.dashMetric strong {
+  font-size: 32px;
+  line-height: 1;
+}
+.dashMetric small {
+  font-size: 19px;
+}
+.dashBox progress {
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  accent-color: var(--tone);
+  margin: -6px 0 4px;
+}
+.dashBox progress::-webkit-progress-bar {
+  background: #293131;
+}
+.dashBox progress::-webkit-progress-value {
+  background: var(--tone);
+}
+.dashLevels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #191f1f;
+  border-radius: 8px;
+  padding: 12px 0;
+}
+.dashLevels div {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.dashLevels div + div {
+  border-left: 1px solid #353d3c;
+}
+.dashLevels small {
+  color: var(--mint);
+}
+.dashLevels div:nth-child(2) small {
+  color: var(--orange);
+}
+.dashLevels div:last-child small {
+  color: #ff9389;
+}
+.dashNext {
+  margin-top: auto;
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  justify-content: space-between;
+}
+.dashNext span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  .dashGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash {
+    margin-top: 16px;
+  }
+  .dashBox {
+    padding: 16px;
+  }
+  header nav .guide svg {
+    display: block;
+  }
+}
+.dashActivity {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 28px;
+}
+.dashCalendar,
+.dashGoal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+.dash select,
+.dash input,
+.dash textarea {
+  font: inherit;
+  color: var(--ink);
+  background: #0c1010;
+  border: 1px solid #384040;
+  border-radius: 7px;
+  padding: 6px 8px;
+  max-width: 100%;
+}
+.dashMonths {
+  display: grid;
+  grid-template-columns: repeat(26, 1fr);
+  gap: 4px;
+  margin-bottom: -9px;
+}
+.dashMonths small {
+  font-size: 11px;
+}
+.dashDays {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-template-columns: repeat(26, 1fr);
+  gap: 4px;
+}
+.dashDays button {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: #262f2d;
+  min-width: 0;
+}
+.dashDays button:disabled {
+  visibility: hidden;
+}
+.dashDays button[data-tone='1'] {
+  background: #276848;
+}
+.dashDays button[data-tone='2'] {
+  background: #42a46b;
+}
+.dashDays button[data-tone='3'] {
+  background: var(--mint);
+}
+.dashDays button[aria-pressed='true'],
+.dashDays button:hover {
+  outline: 1px solid var(--mint);
+  outline-offset: 1px;
+}
+@media (max-width: 760px) {
+  .dashActivity {
+    grid-template-columns: 100%;
+  }
+  .dashDays {
+    gap: 3px;
+  }
+  .dashDays button {
+    border-radius: 1px;
+  }
+}
+.dashFilters,
+.dashTabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dashTabs button {
+  padding: 6px 10px;
+  background: #1d2323;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.dashTabs button[aria-pressed='true'] {
+  background: #173527;
+  color: var(--mint);
+}
+.dashRow {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+.dashRow p {
+  white-space: pre-wrap;
+  margin-top: 8px;
+  color: var(--ink);
+}
+.dashRow b.ok {
+  color: var(--mint);
+}
+.dashRow b.retry {
+  color: var(--orange);
+}
+.dashRow a {
+  color: var(--ink);
+  font-weight: bold;
+  min-width: 0;
+}
+.dashRow a:hover {
+  color: var(--mint);
+}
+.dashBox button.secondary {
+  align-self: flex-start;
+}
+.dashFilters input {
+  min-width: 0;
+  width: 190px;
+}
+.dashRow summary {
+  cursor: pointer;
+  color: var(--orange);
+}
+details.dashRow .bar {
+  margin-top: 10px;
+}

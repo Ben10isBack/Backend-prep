@@ -4,7 +4,6 @@ import { practice, editorial } from '../../grading/practice/index.ts'
 import express from 'express'
 import { resolve } from 'node:path'
 import { accounts, accountConfig } from './accounts.ts'
-import { privatePreview } from './preview.ts'
 import { execute } from '../../services/runner/sandbox/run.ts'
 import { grade } from '../../grading/node-js/beginner/grade.ts'
 import {
@@ -41,7 +40,7 @@ export function createApp(loadProfile = false, publicOrigin = '') {
   }
   const account = accountConfig(loadProfile && !site)
   if (site && !account) throw Error('Hosted mode requires Supabase server environment variables.')
-  if (site && token) throw Error('Hosted previews require the sandbox runner.')
+  if (site && token) throw Error('Hosted sites require the sandbox runner.')
   let running = 0
   const app = express()
   app.disable('x-powered-by')
@@ -53,7 +52,18 @@ export function createApp(loadProfile = false, publicOrigin = '') {
     )
     next()
   })
-  if (site) app.use(privatePreview(site))
+  if (site) {
+    app.get('/healthz', (_req, res) => res.sendStatus(200))
+    app.use((req, res, next) => {
+      res.set({
+        'Cache-Control': 'private, no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Referrer-Policy': 'no-referrer',
+      })
+      if (req.get('host')?.toLowerCase() !== site.host) return res.sendStatus(403)
+      next()
+    })
+  }
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store')
     const host = req.get('host')
@@ -208,7 +218,7 @@ if (process.argv[1] === resolve('apps/api/server.ts')) {
   }
   const port = Number(process.env.PORT || 5173)
   const origin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL || ''
-  if (!origin && process.env.RENDER) throw Error('A hosted preview requires an HTTPS origin.')
+  if (!origin && process.env.RENDER) throw Error('A hosted site requires an HTTPS origin.')
   createApp(true, origin).listen(port, origin ? '0.0.0.0' : '127.0.0.1', () =>
     console.log(
       origin ? 'ByteTrail hosted service ready' : 'ByteTrail at http://127.0.0.1:' + port,

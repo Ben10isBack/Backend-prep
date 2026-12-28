@@ -13,6 +13,48 @@ import { exportProgress } from './backup.ts'
 
 export let client: SupabaseClient | undefined
 export let user: User | undefined
+export let username = ''
+export async function loadProfile() {
+  if (!client || !user) return
+  const db = client.from('learner_profiles')
+  const uid = user.id
+  const read = () =>
+    db.select('username').eq('user_id', uid).abortSignal(AbortSignal.timeout(6000)).maybeSingle()
+  try {
+    let result = await read()
+    if (!result.error && !result.data) {
+      // Concurrent first sign-ins must never replace an existing choice.
+      const created = await db
+        .insert({ user_id: uid })
+        .select('username')
+        .abortSignal(AbortSignal.timeout(6000))
+        .single()
+      result = created.error?.code === '23505' ? await read() : created
+    }
+    if (!result.data?.username) throw Error()
+    username = result.data.username
+    emit()
+  } catch {
+    throw Error('Username unavailable. Please retry.')
+  }
+}
+export async function rename(input: string) {
+  const name = input.trim().toLowerCase()
+  if (!/^[a-z][a-z0-9_]{2,23}$/.test(name)) throw Error('Choose a valid username.')
+  if (!user || !client || !username) throw Error('Reload your profile first.')
+  const { data, error } = await client
+    .from('learner_profiles')
+    .update({ username: name })
+    .eq('user_id', user.id)
+    .eq('username', username)
+    .select('username')
+    .abortSignal(AbortSignal.timeout(8000))
+    .single()
+  if (error?.code === '23505') throw Error('That username is taken. Try another.')
+  if (!data) throw Error('Could not confirm the change. Reload your profile and retry.')
+  username = data.username
+  emit()
+}
 export let recovery = false
 export function finishRecovery() {
   recovery = false
@@ -142,7 +184,7 @@ export async function setup(config?: boolean) {
       notice = 'Guest work found. Review guest progress to import it, or close to keep it separate.'
     }
     useLearnerStorage(cache.view, user.id)
-    await sync(true)
+    await Promise.all([sync(true), loadProfile().catch(() => undefined)])
     window.addEventListener('online', () => void sync())
     window.addEventListener('focus', () => void sync())
     window.setInterval(() => {

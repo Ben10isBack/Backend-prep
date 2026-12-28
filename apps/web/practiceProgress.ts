@@ -1,4 +1,4 @@
-import {progressStorage} from './learnerStorage.ts'
+import { progressStorage } from './learnerStorage.ts'
 import type { Files, Report } from '../../packages/contracts/index.ts'
 import {
   matchesFiles,
@@ -65,10 +65,10 @@ export function createPracticeStore(
           )
         : []
     },
-    snapshot(p: Problem, report: Report, files: Files) {
+    snapshot(p: Problem, report: Report, files: Files, at = Date.now()) {
       if (report.mode !== 'submit' || !report.results.length) return
       const item = {
-        at: Date.now(),
+        at,
         files,
         passed: report.passed,
         count: report.results.filter((r) => r.ok).length,
