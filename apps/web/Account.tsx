@@ -1,3 +1,5 @@
+import { ProfilePicture, readPicture } from './ProfilePicture'
+import { PetSettingsLink, WelcomeTheme } from './Grass'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { CircleUserRound, Cloud, CloudOff } from 'lucide-react'
 import { Modal } from './Modal'
@@ -109,15 +111,19 @@ export function Account({ courses }: Catalog) {
       window.removeEventListener('open-account', showAccount)
     }
   }, [])
+  const picture = readPicture()
+  const guestLabel = account.client ? 'Sign in' : 'Account'
   const warning = account.pending || account.status.includes('unavailable')
   return (
     <>
       <button
         className="accountButton"
-        aria-label={account.user ? 'Account and sync' : 'Sign in'}
+        aria-label={account.user ? 'Account and sync' : guestLabel}
         onClick={() => show(true)}
       >
-        {account.user ? (
+        {picture ? (
+          <img className="navPicture" alt="" src={picture} />
+        ) : account.user ? (
           warning ? (
             <CloudOff size={18} />
           ) : (
@@ -126,8 +132,11 @@ export function Account({ courses }: Catalog) {
         ) : (
           <CircleUserRound size={18} />
         )}
-        <span>{account.user ? (warning ? 'Review sync' : 'Account') : 'Sign in'}</span>
+        <span>{account.user ? (warning ? 'Review sync' : 'Account') : guestLabel}</span>
       </button>
+      {!open && account.user && !account.recovery && !account.pending && account.progressLoaded && (
+        <WelcomeTheme />
+      )}
       {open && (
         <Modal
           title={account.user ? 'Your account' : 'ByteTrail account'}
@@ -136,6 +145,7 @@ export function Account({ courses }: Catalog) {
             show(false)
           }}
         >
+          {!account.recovery && <ProfilePicture current={picture} />}
           {!account.recovery && (
             <div className="summaryToggle">
               <button aria-expanded={summary} onClick={() => expand(!summary)}>
@@ -148,6 +158,7 @@ export function Account({ courses }: Catalog) {
               )}
             </div>
           )}
+          {!account.recovery && <PetSettingsLink courses={courses} />}
           <Panel close={() => show(false)} />
         </Modal>
       )}

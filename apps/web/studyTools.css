@@ -18,7 +18,7 @@
   padding: 10px;
   border-radius: 7px;
   border: 1px solid var(--edge);
-  background: #0b0d0d;
+  background: var(--theme-page, #091612);
   color: var(--ink);
   font: inherit;
 }

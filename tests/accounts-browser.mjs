@@ -7,7 +7,7 @@ process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_mock'
 const app = createApp().listen(0, '127.0.0.1')
 await once(app, 'listening')
 const base = 'http://127.0.0.1:' + app.address().port + '/'
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 const rows = new Map()
 const profiles = new Map()
 const errors = []
@@ -118,9 +118,103 @@ async function login(p, id) {
   await p.getByLabel('Email', { exact: true }).fill(id + '@example.com')
   await p.getByLabel('Password', { exact: true }).fill('test-password')
   await p.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click()
-  await p.getByRole('button', { name: 'Account and sync' }).waitFor()
+  await p.locator('.accountButton[aria-label="Account and sync"]').waitFor()
+}
+async function checkPersonalization() {
+  const one = await device()
+  const name = 'maple'
+  await login(one, name)
+  const chooser = one.getByRole('dialog', { name: 'Choose your theme' })
+  await chooser.waitFor()
+  assert.equal(await chooser.locator('.starterGrid button').count(), 6)
+  await click(one, 'Fire')
+  await click(one, 'Use Fire')
+  await click(one, 'Choose theme')
+  await click(one, 'Charmeleon')
+  await click(one, 'Small')
+  await one.getByRole('switch', { name: 'Animations' }).click()
+  await click(one, 'Close dialog')
+  await click(one, 'Account and sync')
+  const input = one.getByLabel('Choose profile picture')
+  await input.setInputFiles({
+    name: 'large.png',
+    mimeType: 'image/png',
+    buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+  })
+  await one.getByText(/2 MB or smaller/).waitFor()
+  await input.setInputFiles('public/scenes/grass.png')
+  await click(one, 'Save picture')
+  const picture = await one.locator('.navPicture').getAttribute('src')
+  assert.match(picture, /^data:image\/(webp|jpeg);base64,/)
+  await click(one, 'Sync now')
+  await one.getByText('Up to date', { exact: true }).waitFor()
+  const two = await device()
+  await login(two, name)
+  await two.locator('.navPicture').waitFor()
+  assert.equal(await two.locator('.navPicture').getAttribute('src'), picture)
+  assert.equal(await two.locator('html').getAttribute('data-theme'), 'fire')
+  assert.equal(await two.locator('.welcomeTheme').count(), 0)
+  await click(two, 'Choose theme')
+  assert.equal(
+    await two.evaluate(() => JSON.parse(localStorage.getItem('bytetrail.account.maple')).dirty),
+    false,
+    'Loading a synced copy must not create a conflicting edit',
+  )
+  assert.equal(
+    await two.getByRole('button', { name: 'Small', exact: true }).getAttribute('aria-pressed'),
+    'true',
+  )
+  assert.equal(
+    await two.getByRole('button', { name: 'Charmeleon' }).getAttribute('aria-pressed'),
+    'true',
+  )
+  assert.equal(
+    await two.getByRole('switch', { name: 'Animations' }).getAttribute('aria-checked'),
+    'false',
+  )
+  await two.getByRole('switch', { name: 'Show pet in editor' }).click()
+  await click(two, 'Close dialog')
+  await click(two, 'Account and sync')
+  await click(two, 'Remove')
+  await click(two, 'Remove picture')
+  await click(two, 'Sync now')
+  await two.getByText('Up to date', { exact: true }).waitFor()
+  await one.reload()
+  await click(one, 'Choose theme')
+  assert.equal(
+    await one.getByRole('switch', { name: 'Show pet in editor' }).getAttribute('aria-checked'),
+    'false',
+  )
+  assert.equal(await one.locator('.navPicture').count(), 0)
+  await one.getByRole('switch', { name: 'Show pet in editor' }).click()
+  await click(one, 'Automatic')
+  await click(one, 'Close dialog')
+  await click(one, 'Account and sync')
+  await click(one, 'Sync now')
+  await one.getByText('Up to date', { exact: true }).waitFor()
+  const { courses } = await (await one.request.get(base + 'api/catalog')).json()
+  const row = rows.get(name)
+  const key = 'bytetrail.node.1.progress'
+  const passed = []
+  for (const [index, target] of ['Charmeleon', 'Charizard'].entries()) {
+    passed.push(...courses[index].lessons.map((l) => l.id + '@' + l.revision))
+    row.revision++
+    row.records[key] = JSON.stringify({ ...JSON.parse(row.records[key]), passed })
+    await one.reload()
+    await click(one, 'Choose theme')
+    await one.locator('.petPreview iframe[title="' + target + ' companion"]').waitFor()
+    const progress = one.getByRole('progressbar', { name: 'Intermediate evolution progress' })
+    assert.equal(await progress.getAttribute('value'), String(index * courses[1].lessons.length))
+    await click(one, 'Close dialog')
+  }
+  await one.close()
+  await two.close()
+  console.log(
+    'Two-device theme, modified form, size, motion, visibility and profile picture sync passed',
+  )
 }
 try {
+  await checkPersonalization()
   const p = await device()
   for (const width of [320, 360, 390, 480, 600, 768, 950, 1024, 1366]) {
     await p.setViewportSize({ width, height: 800 })
@@ -142,6 +236,7 @@ try {
   await p.getByText(/Guest work found/).waitFor()
   await click(p, 'Review guest progress')
   await Promise.all([p.waitForEvent('load'), click(p, 'Import · prefer account')])
+  await click(p, 'Skip for now')
   await click(p, 'Account and sync')
   await click(p, 'Sync now')
   await p.getByText('Up to date', { exact: true }).waitFor()
@@ -211,6 +306,7 @@ try {
   assert.equal((await cached(q, 'alice')).dirty, false)
   await click(q, 'Sign out')
   await login(q, 'bob')
+  await click(q, 'Skip for now')
   await click(q, 'Account and sync')
   await click(q, 'Edit username')
   await q.getByLabel('Username', { exact: true }).fill('ALICE_123')

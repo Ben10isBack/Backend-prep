@@ -97,6 +97,7 @@ export function dismissNotice() {
   notice = ''
 }
 export let status = 'Checking progress…'
+export let progressLoaded = false
 export let pending: Copy | undefined
 let cache: ReturnType<typeof learnerStorage> | undefined
 let busy = false
@@ -160,6 +161,7 @@ export async function sync(starting = false) {
       .maybeSingle()
     if (error) throw error
     const remote: Copy = data ? validateCopy(data) : empty()
+    progressLoaded = true
     const local = cache.read()
     // If the write succeeded but the reply was lost, acknowledge only the exact same copy.
     if (

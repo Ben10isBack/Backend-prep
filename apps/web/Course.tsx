@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import type { Course, Lesson, Module } from '../../packages/contracts/index.ts'
 import { studyState, completed, type Progress } from './progress'
-import { Workshop, PixelText } from './Art'
+import { Sprout } from './Grass'
 
 export const url = (l: Lesson) => '#/lesson/' + l.id
 export const moduleUrl = (m: Module) => '#/module/' + m.id
@@ -175,20 +175,16 @@ function Footer({ live }: { live: boolean }) {
 export function Outline({ course, prefs, courses }: Props & { courses?: Course[] }) {
   const { modules, lessons, live } = course
   const { target, label } = destination(lessons, prefs)
+
   return (
-    <main className="outline">
-      {courses && <LevelNav courses={courses} course={course} prefs={prefs} />}
-      <section className="hero">
-        <div className="grid" />
-        <Workshop />
+    <main className="outline forest">
+      <section className="hero meadow">
         <div className="intro">
-          <div className="kicker">
-            <span>$</span> learn --nodejs
+          <div className="trailTag">
+            <Sprout />
+            Node.js learning path
           </div>
-          <h1>
-            <PixelText text="Backend Development" />
-            <i />
-          </h1>
+          <h1>Backend Development</h1>
           <p>
             {course.level?.summary ??
               'Build a repair API from your first HTTP response to a tested SQLite workflow.'}
@@ -213,32 +209,37 @@ export function Outline({ course, prefs, courses }: Props & { courses?: Course[]
           </a>
         </div>
       </section>
-      <Meter items={lessons} prefs={prefs} />
-      {course.level?.id === 'node-js/intermediate' && <Bridge />}
-      <div className="studyTools">
-        <StudyLog items={lessons} prefs={prefs} />
-        <FindLesson tracks={courses ?? [course]} />
+      <div className="trailGrid">
+        <div className="pathColumn">
+          {courses && <LevelNav courses={courses} course={course} prefs={prefs} />}
+          <Meter items={lessons} prefs={prefs} />
+          {course.level?.id === 'node-js/intermediate' && <Bridge />}
+          <div className="studyTools">
+            <StudyLog items={lessons} prefs={prefs} />
+            <FindLesson tracks={courses ?? [course]} />
+          </div>
+          <div className="bar heading">
+            <h2>
+              <Layers3 size={21} /> Course modules
+            </h2>
+            <a
+              className="overviewLink"
+              href={moduleUrl(modules.find((m) => m.id === target.moduleId)!)}
+            >
+              Module overview <ArrowRight size={15} />
+            </a>
+          </div>
+          {modules.map((m) => (
+            <ModulePanel
+              key={m.id}
+              module={m}
+              initial={m.id === target.moduleId}
+              course={course}
+              prefs={prefs}
+            />
+          ))}
+        </div>
       </div>
-      <div className="bar heading">
-        <h2>
-          <span>$</span> Course modules
-        </h2>
-        <a
-          className="overviewLink"
-          href={moduleUrl(modules.find((m) => m.id === target.moduleId)!)}
-        >
-          Module overview <ArrowRight size={15} />
-        </a>
-      </div>
-      {modules.map((m) => (
-        <ModulePanel
-          key={m.id}
-          module={m}
-          initial={m.id === target.moduleId}
-          course={course}
-          prefs={prefs}
-        />
-      ))}
       <Footer live={live} />
     </main>
   )

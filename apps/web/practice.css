@@ -60,7 +60,7 @@ nav .learn:hover {
 }
 .prMeters i {
   height: 12px;
-  background: #313d3a;
+  background: var(--theme-outline, #313d3a);
   flex: 1;
 }
 .prMeters i.filled {
@@ -107,7 +107,7 @@ nav .learn:hover {
 .practice select,
 .prPager button,
 .prOptions button {
-  border: 1px solid #39403f;
+  border: 1px solid var(--theme-outline, #39403f);
   background: var(--panel);
   padding: 9px 11px;
   min-width: 0;
@@ -161,7 +161,7 @@ nav .learn:hover {
 }
 .prList {
   border: 1px solid var(--edge);
-  background: #0e1111;
+  background: var(--theme-page, #0e1111);
 }
 .prRow {
   display: grid;
@@ -184,7 +184,7 @@ nav .learn:hover {
   color: var(--orange);
 }
 .prRow:hover {
-  background: #161d1b;
+  background: var(--theme-surface, #161d1b);
 }
 .prName {
   font-weight: bold;
@@ -197,7 +197,7 @@ nav .learn:hover {
   font-size: 12px;
 }
 .prLabels {
-  background: #171c1b;
+  background: var(--theme-surface, #171c1b);
   text-transform: uppercase;
   letter-spacing: 1px;
   font-size: 11px;

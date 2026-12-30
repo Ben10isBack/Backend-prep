@@ -1,0 +1,30 @@
+Model credits from the supplied files
+
+Adapted for ByteTrail with pixel rendering, texture extraction, resizing, and custom poses and animations. Model credits do not grant permission to publish the underlying characters.
+
+Gastly FBX
+spritemare (https://sketchfab.com/spritemare)
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/gastly-fbx-54890306a074450f826ab450f21f4f16
+
+Haunter
+nohero (https://sketchfab.com/nohero.)
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/haunter-c8beb860a1504b85a4ae570702accbe4
+
+Pokedex 3d Pro Eevee
+seth the yutyrannus (https://sketchfab.com/slang107123456789)
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/pokedex-3d-pro-eevee-08d0e011acc64f92b77045384a4fbc3b
+
+Pokedex 3d Pro Espeon
+seth the yutyrannus (https://sketchfab.com/slang107123456789)
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/pokedex-3d-pro-espeon-6e839167f75c47129d03dc0802d838d6
+
+Pokedex 3d Pro Umbreon
+seth the yutyrannus (https://sketchfab.com/slang107123456789)
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/pokedex-3d-pro-umbreon-8fda51cf8e664142ae6f037b68993fcb
+
+Three.js license: /grass/three-LICENSE.txt

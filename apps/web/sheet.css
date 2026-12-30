@@ -56,7 +56,7 @@
   color: var(--ink);
 }
 .sqlRows a:hover {
-  background: #18201e;
+  background: var(--theme-surface, #18201e);
 }
 .sqlRows a:hover strong {
   color: var(--orange);

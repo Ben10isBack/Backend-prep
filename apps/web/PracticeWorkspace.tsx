@@ -571,6 +571,7 @@ function Workspace({
           <div className="wsEditor">
             <Suspense fallback={<p className="note">Loading editor…</p>}>
               <Editor
+                companion={{ report, busy, error }}
                 key={file}
                 value={files[file]}
                 size={fontSize}

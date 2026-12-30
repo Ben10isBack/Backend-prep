@@ -1,7 +1,7 @@
 .sq {
   width: min(94%, 1480px);
   margin: 22px auto 60px;
-  --shade: #161b1b;
+  --shade: var(--theme-surface, #161b1b);
 }
 .sqHome {
   max-width: 1040px;
@@ -48,7 +48,7 @@
   display: grid;
   grid-template-columns: 1.65fr 1fr;
   gap: 40px;
-  background: linear-gradient(112deg, #111918, #101414);
+  background: linear-gradient(112deg, var(--theme-bar, #111918), var(--theme-surface, #10251e));
 }
 .sqHero h1,
 .sqModule b,
@@ -94,7 +94,7 @@
 .sqBar button,
 .sq .chip {
   background: var(--shade);
-  border: 1px solid #343e3c;
+  border: 1px solid var(--theme-outline, #343e3c);
   border-radius: 5px;
   padding: 8px 12px;
   font-size: 14px;
@@ -108,8 +108,8 @@
   margin-left: auto;
 }
 .sq button[aria-pressed='true'] {
-  background: #292217;
-  border-color: #976c29;
+  background: var(--theme-selected, #292217);
+  border-color: var(--theme-rim, #976c29);
   color: var(--orange);
 }
 .sq summary {
@@ -230,7 +230,7 @@
 .sqDrag {
   cursor: col-resize;
   touch-action: none;
-  background: linear-gradient(#45534c, #45534c) center/3px 44px no-repeat;
+  background: linear-gradient(var(--theme-rim, #45534c), var(--theme-rim, #45534c)) center/3px 44px no-repeat;
 }
 .sqTools {
   margin: 10px 0;
@@ -286,25 +286,25 @@
 .sq td,
 .sq th {
   padding: 7px 10px;
-  border: 1px solid #313a38;
+  border: 1px solid var(--theme-outline, #313a38);
   text-align: left;
   white-space: pre;
 }
 .sq th {
   background: #202826;
-  color: #bee2d6;
+  color: var(--theme-soft, #bee2d6);
 }
 .sqBad {
   background: #4e2525;
 }
 .sqGood {
-  background: #163d2c;
+  background: var(--theme-selected, #163d2c);
 }
 .sq pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 12px;
-  background: #090d0d;
+  background: var(--theme-page, #090d0d);
   color: #b7dffc;
   font: 14px/1.6 var(--mono);
 }
@@ -321,7 +321,7 @@
   width: 100%;
   max-width: none;
   z-index: 25;
-  background: #0b0d0d;
+  background: var(--theme-page, #091612);
   margin: 0;
   padding: 0 12px;
   overflow: auto;
@@ -343,10 +343,10 @@ body:has(.sqFull) {
   width: 108px;
 }
 .sqWalk {
-  border: 1px solid #35433e;
+  border: 1px solid var(--theme-outline, #35433e);
   padding: 12px;
   border-radius: 6px;
-  background: #0d1211;
+  background: var(--theme-page, #0d1211);
 }
 .sq .sqWalk p {
   font-size: 15px;
@@ -361,7 +361,7 @@ body:has(.sqFull) {
     position: sticky;
     top: 0;
     z-index: 7;
-    background: #0b0d0d;
+    background: var(--theme-page, #091612);
     flex-wrap: nowrap;
     gap: 4px;
     padding: 5px 0;
@@ -451,7 +451,7 @@ body:has(.sqFull) {
 .sqTree b,
 .sqBucket b {
   padding: 6px;
-  border: 1px solid #495456;
+  border: 1px solid var(--theme-rim, #495456);
   border-radius: 4px;
   max-width: 48%;
   font-size: 12px;

@@ -456,6 +456,7 @@ export function LessonPage({
           </div>
           <Suspense fallback={<p className="editor note">Loading editor…</p>}>
             <Editor
+              companion={{ report, busy: !!status, error, hint }}
               key={file + demo + fresh}
               value={source[file]}
               size={prefs.size}

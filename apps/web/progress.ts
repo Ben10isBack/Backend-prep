@@ -118,6 +118,7 @@ export function createStore(storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   }
   return {
     progress,
+    readPetSettings: () => read('pet.settings') ?? read('pet.grass'),
     readDraft,
     previous,
     save,

@@ -1,4 +1,4 @@
-import {progressStorage} from './learnerStorage.ts'
+import { progressStorage } from './learnerStorage.ts'
 import { useState } from 'react'
 import { exportProgress, parseProgress, restoreProgress } from './backup'
 export function BackupPanel() {
@@ -9,7 +9,7 @@ export function BackupPanel() {
       <summary>Progress backup</summary>
       <p>
         Save Learn, Practice and SQL progress, notes, code, bookmarks and history as a private JSON
-        file. Timed sessions and unsaved changes are excluded.
+        file. Profile pictures, timed sessions and unsaved changes are excluded.
       </p>
       <button
         className="secondary"

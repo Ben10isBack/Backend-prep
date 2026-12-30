@@ -58,7 +58,7 @@
   font:
     16px/1.55 Arial,
     sans-serif;
-  color: #d2dcda;
+  color: var(--theme-soft, #d2dcda);
   margin: 16px 0;
 }
 .wsPrompt ul {
@@ -101,7 +101,7 @@
 }
 .wsFiles {
   border-bottom: 1px solid var(--edge);
-  background: #151b1a;
+  background: var(--theme-raised, #151b1a);
   padding-right: 14px;
 }
 .wsFiles > div {
@@ -116,7 +116,7 @@
   white-space: nowrap;
 }
 .wsFiles button[aria-pressed='true'] {
-  background: #111416;
+  background: var(--theme-editor, #111416);
   box-shadow: inset 0 2px var(--orange);
   color: var(--orange);
 }
@@ -134,8 +134,8 @@
   max-width: 55%;
   min-width: 0;
   margin-right: auto;
-  background: #161b1c;
-  border: 1px solid #39403f;
+  background: var(--theme-raised, #161b1c);
+  border: 1px solid var(--theme-outline, #39403f);
   padding: 8px;
 }
 .wsControls button {
@@ -217,9 +217,9 @@
   display: block;
   resize: vertical;
   width: 100%;
-  background: #0b0f10;
+  background: var(--theme-page, #0b0f10);
   color: var(--ink);
-  border: 1px solid #43504c;
+  border: 1px solid var(--theme-outline, #43504c);
   font: 14px/1.5 var(--mono);
   padding: 10px;
 }
@@ -252,7 +252,7 @@ dialog details {
 .wsFocus {
   position: fixed;
   inset: 0;
-  background: #0b0d0d;
+  background: var(--theme-page, #091612);
   z-index: 20;
   width: 100%;
   height: 100dvh;
@@ -314,7 +314,7 @@ body:has(.wsFocus) {
     position: sticky;
     top: 0;
     z-index: 8;
-    background: #121817;
+    background: var(--theme-bar, #121817);
     border: 1px solid var(--edge);
     margin-bottom: 8px;
   }

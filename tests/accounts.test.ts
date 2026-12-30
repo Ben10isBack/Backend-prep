@@ -77,3 +77,23 @@ test('malformed remote records are rejected before restoring', () => {
   assert.throws(() => validateCopy({ revision: 1, records: { [progress]: '{}' } }))
   assert.throws(() => validateCopy({ revision: 0, records: { [sql]: '{}' } }))
 })
+
+test('profile pictures stay with the right learner and out of backups', () => {
+  const db = storage()
+  const first = learnerStorage(db, 'one', () => {})
+  const second = learnerStorage(db, 'two', () => {})
+  const key = 'bytetrail.node.1.profile-picture'
+  const image = JSON.stringify('data:image/webp;base64,UklGRg==')
+  db.setItem(key, image)
+  assert.deepEqual(JSON.parse(exportProgress(db)).records, {})
+  first.view.setItem(key, image)
+  assert.equal(second.view.getItem(key), null)
+  assert.equal(first.read().dirty, true)
+  assert.equal(validateCopy({revision: 1, records: first.read().records}).records[key], image)
+  first.view.setItem(progress, JSON.stringify({passed: []}))
+  assert.equal(JSON.parse(exportProgress(first.view)).records[key], undefined)
+  assert.throws(() => validateCopy({revision: 1, records: {[key]: JSON.stringify('https://example.org/photo')}}))
+  first.view.setItem(key, 'null')
+  assert.equal(validateCopy({revision: 2, records: first.read().records}).records[key], 'null')
+  assert.equal(db.getItem(key), image)
+})

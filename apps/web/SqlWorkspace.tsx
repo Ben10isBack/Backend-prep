@@ -85,7 +85,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
   const [sample, load] = useState<Preview>()
   const [error, fail] = useState('')
   const [busy, run] = useState('')
-  const [result, show] = useState<Result>()
+  const [result, show] = useState<Result & { mode: string }>()
   const [full, expand] = useState(false)
   const [pane, tab] = useState(label)
   const [hint, reveal] = useState(0)
@@ -147,7 +147,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
     try {
       const r = await request<Result>(id, mode, draft)
       if (mode === 'submit') logAttempt('sql.1.' + id, r.passed)
-      show(r)
+      show({ ...r, mode })
       update({
         history,
         ...(mode === 'submit'
@@ -496,6 +496,7 @@ export function Workspace({ lesson: l, size }: { lesson: Exercise; size: number 
           {sample ? (
             <div className="sqEdit" inert={!!busy}>
               <Editor
+                companion={{ report: result, busy: !!busy, error, hint }}
                 key={epoch}
                 size={size}
                 value={draft}

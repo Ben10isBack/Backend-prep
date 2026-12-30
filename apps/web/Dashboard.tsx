@@ -1,3 +1,4 @@
+import { readPicture } from './ProfilePicture'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, CodeXml, Database, UserRound } from 'lucide-react'
 import type { Catalog } from '../../packages/contracts/index.ts'
@@ -98,26 +99,30 @@ export default function Dashboard({ courses }: Catalog) {
   }, [])
   const items = dashboardItems(courses, list)
   const logs = timeline()
+  const picture = readPicture()
   return (
     <main className="dash">
       <div className="dashHead">
-        <div>
-          <small>PERSONAL DASHBOARD</small>
-          <h1>
-            {account.username
-              ? '@' + account.username
-              : account.user
-                ? 'My dashboard'
-                : 'Guest dashboard'}
-          </h1>
-          <p>{account.user ? account.status : 'Progress is saved in this browser.'}</p>
+        <div className="dashIdentity">
+          {picture && <img src={picture} alt="Profile picture" />}
+          <div>
+            <small>PERSONAL DASHBOARD</small>
+            <h1>
+              {account.username
+                ? '@' + account.username
+                : account.user
+                  ? 'My dashboard'
+                  : 'Guest dashboard'}
+            </h1>
+            <p>{account.user ? account.status : 'Progress is saved in this browser.'}</p>
+          </div>
         </div>
         <button
           className="secondary"
           onClick={() => window.dispatchEvent(new Event('open-account'))}
         >
           <UserRound size={16} />
-          {account.user ? 'Edit profile' : 'Sign in to sync'}
+          {account.user || !account.client ? 'Edit profile' : 'Sign in to sync'}
         </button>
       </div>
       <div className="dashGrid">

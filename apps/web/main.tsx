@@ -1,3 +1,6 @@
+import { ThemeProvider, PetSettingsLink } from './Grass'
+import { milestone } from './themes'
+import { completed } from './progress'
 import { Account } from './Account'
 import { setup } from './accounts'
 import { lazy, Suspense } from 'react'
@@ -5,7 +8,7 @@ import { LayoutDashboard, Database } from 'lucide-react'
 import { BackupPanel } from './BackupPanel'
 import './study.css'
 import './studyTools.css'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   CodeXml,
@@ -30,10 +33,12 @@ import {
   resolveCourse,
 } from './Course'
 import { LessonPage } from './Lesson'
-import { PixelText } from './Art'
+
 import { Modal } from './Modal'
 import './style.css'
 import { Practice } from './Practice'
+import './grass.css'
+import './themes.css'
 const Dashboard = lazy(() => import('./Dashboard'))
 const SQL = lazy(() => import('./Sql'))
 const { progress, save } = store
@@ -43,6 +48,8 @@ function App({ courses }: Catalog) {
   const sql = hash === '#/sql' || hash.startsWith('#/sql/')
   const practice = hash.split('?')[0] === '#/practice' || hash.startsWith('#/practice/')
   const [saved, setPrefs] = useState(progress)
+  // Reading a cloud copy normalizes its fields. A reload alone is not a local edit.
+  const lastProgress = useRef(JSON.stringify(saved))
   const course = resolveCourse(courses, hash, saved.level)
   const level = course.level!.id
   const prefs = forLevel(saved, level)
@@ -66,6 +73,9 @@ function App({ courses }: Catalog) {
     }
   }, [])
   useEffect(() => {
+    const next = JSON.stringify(saved)
+    if (next === lastProgress.current) return
+    lastProgress.current = next
     save('progress', saved)
   }, [saved])
   useEffect(() => {
@@ -85,13 +95,19 @@ function App({ courses }: Catalog) {
     document.title =
       (course.lessons[index]?.title || module?.title || 'Backend Development') + ' · ByteTrail'
   }, [index, module, course, level, practice, sql, dashboard])
+  function progressFor(i: number) {
+    const lessons = courses[i]?.lessons ?? []
+    return { done: lessons.filter((l) => completed(prefs, l)).length, total: lessons.length }
+  }
   return (
-    <>
+    <ThemeProvider progress={milestone(progressFor(0), progressFor(1))}>
       <header>
         <nav>
           <a className="logo" href={home(course)} aria-label="ByteTrail home">
-            <img src="/icon.svg" alt="" />
-            <PixelText text="ByteTrail" />
+            <span className="pixelBrand" aria-hidden="true" />
+            <span>
+              Byte<b>Trail</b>
+            </span>
           </a>
           <a
             className="learn"
@@ -122,6 +138,7 @@ function App({ courses }: Catalog) {
             <BookOpenText size={17} />
             <span>Quick guide</span>
           </button>
+          <PetSettingsLink quick courses={courses} />
           <button className="settings" onClick={() => setModal('settings')} aria-label="Settings">
             <Settings2 size={19} />
           </button>
@@ -224,6 +241,7 @@ function App({ courses }: Catalog) {
       )}
       {modal === 'settings' && (
         <Modal title="Settings" close={() => setModal('')}>
+          <PetSettingsLink courses={courses} />
           <div className="bar">
             <span>Editor font size</span>
             <div className="inline">
@@ -262,7 +280,7 @@ function App({ courses }: Catalog) {
           </p>
         </Modal>
       )}
-    </>
+    </ThemeProvider>
   )
 }
 const root = createRoot(document.getElementById('root')!)
