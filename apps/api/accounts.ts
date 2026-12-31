@@ -29,6 +29,7 @@ export function accounts(config: NonNullable<ReturnType<typeof accountConfig>>) 
     'PATCH /rest/v1/learner_profiles',
     'GET /rest/v1/learner_themes',
     'POST /rest/v1/learner_themes',
+    'POST /rest/v1/rpc/switch_learner_theme',
     'GET /rest/v1/learner_progress',
     'POST /rest/v1/learner_progress',
     'PATCH /rest/v1/learner_progress',

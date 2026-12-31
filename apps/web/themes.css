@@ -455,13 +455,34 @@ dialog:has(.welcomeTheme) .bar h2 {
   height: 18px;
 }
 .starterFeature small,
-.lockedFamily span,
 .visitStatus span {
   font-size: 13px;
   color: var(--muted);
 }
-.lockedFamily span {
+.monthlyTheme {
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 10px;
+}
+.lockedFamily button {
   margin-left: auto;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--lime);
+  font: 700 14px/1.3 Space, sans-serif;
+  padding: 7px 11px;
+}
+.lockedFamily button:enabled:hover {
+  border-color: currentColor;
+}
+.lockedFamily button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.monthlyTheme time {
+  color: var(--ink);
 }
 .visitStatus {
   display: flex;

@@ -11,6 +11,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsa
 const rows = new Map()
 const profiles = new Map()
 const locks = new Map()
+const resets = new Map()
 const errors = []
 let offline = false
 let failProfile = false
@@ -67,14 +68,30 @@ async function device() {
       })
     if (url.pathname.endsWith('/logout')) return send({})
     if (url.pathname.endsWith('/user')) return send({ ...who(id), user_metadata: body.data || {} })
+    if (url.pathname.endsWith('/rpc/switch_learner_theme')) {
+      assert.equal(req.method(), 'POST')
+      assert.deepEqual(Object.keys(body).sort(), ['expected_theme', 'new_theme'])
+      const now = new Date()
+      if (
+        body.expected_theme !== locks.get(id) ||
+        body.new_theme === body.expected_theme ||
+        Date.parse(resets.get(id)) > now.getTime()
+      )
+        return send([])
+      const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString()
+      resets.set(id, next)
+      locks.set(id, body.new_theme)
+      return send([{ theme: body.new_theme, next_change_at: next }])
+    }
     if (url.pathname.endsWith('/learner_themes')) {
       const theme = locks.get(id)
-      if (req.method() === 'GET') return send(theme ? [{ theme }] : [])
+      if (req.method() === 'GET')
+        return send(theme ? [{ theme, next_change_at: resets.get(id) ?? null }] : [])
       assert.equal(req.method(), 'POST')
       assert.equal(body.user_id, id)
       if (theme) return send({ code: '23505' }, 409)
       locks.set(id, body.theme)
-      return send({ theme: body.theme }, 201)
+      return send({ theme: body.theme, next_change_at: null }, 201)
     }
     if (url.pathname.endsWith('/learner_profiles')) {
       if (failProfile && req.method() === 'GET') {
@@ -143,11 +160,11 @@ async function tour(p, pick) {
   }
   await click(p, pick)
   await click(p, 'Choose ' + pick)
-  await p.getByText(/permanent on every device/).waitFor()
+  await p.getByText(/once per calendar month/).waitFor()
 }
 async function choose(p, pick) {
   await tour(p, pick)
-  await click(p, 'Lock in ' + pick)
+  await click(p, 'Confirm ' + pick)
   await p.locator('.welcomeTheme').waitFor({ state: 'detached' })
 }
 async function checkRace() {
@@ -171,9 +188,9 @@ async function checkRace() {
   assert.equal(locks.has(uid), false)
   await click(p, 'Back to themes')
   await click(p, 'Choose Water')
-  await click(p, 'Lock in Water')
+  await click(p, 'Confirm Water')
   await p.locator('.welcomeTheme').waitFor({ state: 'detached' })
-  await click(q, 'Lock in Ghost')
+  await click(q, 'Confirm Ghost')
   await q.getByText(/already has Water/).waitFor()
   await click(q, 'Continue')
   assert.equal(locks.get(uid), 'water')
@@ -252,6 +269,11 @@ async function checkPersonalization() {
   const row = rows.get(name)
   const key = 'bytetrail.node.1.progress'
   const passed = []
+  row.records['bytetrail.practice.1.001@1'] = JSON.stringify({
+    submissions: 1,
+    solved: true,
+    started: true,
+  })
   for (const [index, target] of ['Charmeleon', 'Charizard'].entries()) {
     passed.push(...courses[index].lessons.map((l) => l.id + '@' + l.revision))
     row.revision++
@@ -263,6 +285,51 @@ async function checkPersonalization() {
     assert.equal(await progress.getAttribute('value'), String(index * courses[1].lessons.length))
     await click(one, 'Close dialog')
   }
+  await one.setViewportSize({ width: 320, height: 720 })
+  await click(one, 'Pet settings')
+  const xp = await one.locator('.petXP b').allTextContents()
+  assert.deepEqual(xp, [String(passed.length * 10), '25'])
+  await click(one, 'Change theme')
+  assert.ok(await one.getByRole('button', { name: 'Choose Fire' }).isDisabled())
+  await click(one, 'Eevee')
+  await one.locator('iframe[title="Umbreon companion"]').waitFor()
+  await click(one, 'Cancel')
+  await one.locator('html[data-theme="fire"]').waitFor()
+  assert.ok(!resets.has(name))
+  await two.reload()
+  await click(two, 'Pet settings')
+  await click(two, 'Change theme')
+  await click(two, 'Ghost')
+  await click(two, 'Choose Ghost')
+  await click(one, 'Change theme')
+  await click(one, 'Water')
+  assert.ok(await one.locator('dialog[open]').evaluate((e) => e.scrollWidth <= e.clientWidth))
+  await click(one, 'Choose Water')
+  await one.getByText(/with Blastoise/).waitFor()
+  await click(one, 'Switch to Water')
+  await one.locator('.monthlyTheme time').waitFor()
+  assert.equal(await one.locator('.monthlyTheme time').getAttribute('datetime'), resets.get(name))
+  assert.equal(await one.locator('.evolutionLine [aria-current]').innerText(), 'Blastoise')
+  assert.deepEqual(await one.locator('.petXP b').allTextContents(), xp)
+  assert.ok(await one.getByRole('button', { name: 'Change theme' }).isDisabled())
+  await click(two, 'Switch to Ghost')
+  await two.getByText(/already has Water/).waitFor()
+  await click(two, 'Continue')
+  await two.locator('.monthlyTheme time').waitFor()
+  assert.ok(await two.getByRole('button', { name: 'Change theme' }).isDisabled())
+  assert.equal(locks.get(name), 'water')
+  await one.reload()
+  await click(one, 'Pet settings')
+  assert.ok(await one.getByRole('button', { name: 'Change theme' }).isDisabled())
+  resets.set(name, '2000-01-01T00:00:00Z')
+  await one.reload()
+  await click(one, 'Pet settings')
+  await click(one, 'Change theme')
+  await click(one, 'Electric')
+  await click(one, 'Choose Electric')
+  await click(one, 'Switch to Electric')
+  await one.getByText(/Pikachu stays Pikachu at every level/).waitFor()
+  assert.deepEqual(await one.locator('.petXP b').allTextContents(), xp)
   await one.close()
   await two.close()
   console.log(

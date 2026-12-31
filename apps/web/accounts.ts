@@ -100,17 +100,26 @@ export function dismissNotice() {
 export let status = 'Checking progress…'
 // undefined means the lookup failed. Only a successful empty result permits a choice.
 export let lockedTheme: Theme | null | undefined
+export let nextThemeChange = 0
+type ThemeRow = { theme: Theme; next_change_at: string | null }
+function applyTheme(row: ThemeRow | null) {
+  const next = row?.next_change_at ? Date.parse(row.next_change_at) : 0
+  if (row && (!themeIds.includes(row.theme) || !Number.isFinite(next)))
+    throw Error('Theme unavailable')
+  nextThemeChange = next
+  lockedTheme = row?.theme ?? null
+  return lockedTheme
+}
 export async function readTheme() {
   if (!client || !user) return
   const { data, error } = await client
     .from('learner_themes')
-    .select('theme')
+    .select('theme,next_change_at')
     .eq('user_id', user.id)
     .abortSignal(accountSignal())
     .maybeSingle()
-  if (error || (data && !themeIds.includes(data.theme))) throw Error('Theme unavailable')
-  lockedTheme = data?.theme ?? null
-  return lockedTheme
+  if (error) throw Error('Theme unavailable')
+  return applyTheme(data)
 }
 export async function lockTheme(theme: Theme) {
   if (!client || !user || lockedTheme === undefined || !themeIds.includes(theme))
@@ -119,14 +128,29 @@ export async function lockTheme(theme: Theme) {
   const { data, error } = await client
     .from('learner_themes')
     .insert({ user_id: user.id, theme })
-    .select('theme')
+    .select('theme,next_change_at')
     .abortSignal(accountSignal())
     .single()
-  if (!error && data?.theme === theme) return (lockedTheme = theme)
+  if (!error && data?.theme === theme) return applyTheme(data)
   // A competing tab or a lost reply may have already committed a choice.
   const existing = await readTheme()
   if (!existing) throw Error('Theme not saved')
   return existing
+}
+export async function switchTheme(theme: Theme) {
+  if (!client || !user || !lockedTheme || theme === lockedTheme || !themeIds.includes(theme))
+    throw Error('Invalid theme switch')
+  const previous = lockedTheme
+  const { data, error } = await client
+    .rpc('switch_learner_theme', { expected_theme: previous, new_theme: theme })
+    .abortSignal(accountSignal())
+    .maybeSingle<ThemeRow>()
+  if (!error && data?.theme === theme) return applyTheme(data)
+  // A lost response or a switch from a second device must not spend another turn.
+  const current = await readTheme()
+  if (!current || (current === previous && nextThemeChange <= Date.now()))
+    throw Error('Switch not saved')
+  return current
 }
 export let pending: Copy | undefined
 let cache: ReturnType<typeof learnerStorage> | undefined

@@ -186,6 +186,7 @@ function usePet(compact = false) {
 
 export function PetSettingsLink({ courses, quick = false }: Catalog & { quick?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [changing, setChanging] = useState(false)
   const { enabled, theme } = useEditorPet()
   return (
     <>
@@ -209,13 +210,17 @@ export function PetSettingsLink({ courses, quick = false }: Catalog & { quick?: 
           </>
         )}
       </button>
-      {open &&
+      {changing ? (
+        <WelcomeTheme returnToSettings={() => setChanging(false)} />
+      ) : (
+        open &&
         createPortal(
           <Modal title="Pet settings" close={() => setOpen(false)}>
-            <PetSettings courses={courses} />
+            <PetSettings courses={courses} changeTheme={() => setChanging(true)} />
           </Modal>,
           document.body,
-        )}
+        )
+      )}
     </>
   )
 }
@@ -308,8 +313,9 @@ function EvolutionProgress() {
   )
 }
 
-export function WelcomeTheme() {
-  const { theme, enabled, update, progress, preview, forms } = useEditorPet()
+export function WelcomeTheme({ returnToSettings }: { returnToSettings?: () => void }) {
+  const changing = !!returnToSettings
+  const { theme, enabled, update, progress, preview, forms, name } = useEditorPet()
   const [seen, setSeen] = useState(() => new Set<Theme>([theme]))
   const [review, setReview] = useState(false)
   const [showPet, togglePet] = useState(enabled)
@@ -317,7 +323,7 @@ export function WelcomeTheme() {
   const [error, setError] = useState('')
   const [unavailable, setUnavailable] = useState(account.lockedTheme === undefined)
   const [other, setOther] = useState<Theme>()
-  const ready = themeIds.every((id) => seen.has(id))
+  const ready = changing ? theme !== account.lockedTheme : themeIds.every((id) => seen.has(id))
   useEffect(() => () => preview(null), [preview])
   async function run(action: 'save' | 'retry' | 'exit') {
     if (busy) return
@@ -333,7 +339,11 @@ export function WelcomeTheme() {
       }
       if (action === 'save' && (!ready || !review)) return
       const confirmed =
-        action === 'retry' ? await account.readTheme() : await account.lockTheme(theme)
+        action === 'retry'
+          ? await account.readTheme()
+          : changing
+            ? await account.switchTheme(theme)
+            : await account.lockTheme(theme)
       if (!confirmed) {
         setUnavailable(false)
         return
@@ -345,6 +355,7 @@ export function WelcomeTheme() {
       }
       preview(null)
       update({ enabled: showPet, choices: {} })
+      returnToSettings?.()
     } catch {
       setError(
         action === 'exit'
@@ -355,9 +366,10 @@ export function WelcomeTheme() {
       setBusy(false)
     }
   }
-  if (account.lockedTheme && !other) return null
+  if (!changing && account.lockedTheme && !other) return null
   return createPortal(
     <Modal
+      close={busy || other ? undefined : returnToSettings}
       title={
         unavailable
           ? 'Check your theme'
@@ -365,7 +377,9 @@ export function WelcomeTheme() {
             ? 'Theme already chosen'
             : review
               ? 'Confirm your choice'
-              : 'Choose your theme'
+              : changing
+                ? 'Change your theme'
+                : 'Choose your theme'
       }
     >
       <div className="welcomeTheme">
@@ -373,18 +387,29 @@ export function WelcomeTheme() {
           <p>We couldn't load your account theme. Retry to check your saved choice.</p>
         ) : other ? (
           <p>
-            Your account already has {labels[other]} on another device. That choice is permanent.
+            Your account already has {labels[other]} on another device. Your XP and evolution
+            progress are safe.
           </p>
         ) : (
           <>
             <p>
-              {review ? (
+              {changing ? (
+                review ? (
+                  <>
+                    Switch to <strong>{labels[theme]}</strong> with <strong>{name}</strong>? This
+                    uses your switch for this month. Your next switch opens on the 1st at 00:00 UTC.
+                  </>
+                ) : (
+                  'Preview a new partner at your current evolution stage. Only confirming uses your monthly switch.'
+                )
+              ) : review ? (
                 <>
                   You’re choosing <strong>{labels[theme]}</strong> and the{' '}
-                  <strong>{forms[0]}</strong> family. This choice is permanent on every device.
+                  <strong>{forms[0]}</strong> family. You can switch once per calendar month in Pet
+                  settings.
                 </>
               ) : (
-                'Preview every theme, then pick one to keep for this account.'
+                'Preview every theme, then pick your first partner. This won’t use your monthly switch.'
               )}
             </p>
             <div className="starterFeature">
@@ -404,16 +429,25 @@ export function WelcomeTheme() {
                 )}
               </div>
             </div>
-            {review ? (
+            {review && changing ? (
+              <p>All Learning XP, Practice XP and evolution progress carry over.</p>
+            ) : review ? (
               <Switch label="Show pet in editor" on={showPet} toggle={() => togglePet(!showPet)} />
             ) : (
               <>
-                <div className="visitStatus" role="status">
-                  <strong>
-                    {seen.size} / {themeIds.length} previewed
-                  </strong>
-                  <span>{ready ? 'Ready to choose' : 'Select each card to preview'}</span>
-                </div>
+                {changing ? (
+                  <div className="visitStatus" role="status">
+                    <strong>Current · {labels[account.lockedTheme!]}</strong>
+                    <span>All XP carries over</span>
+                  </div>
+                ) : (
+                  <div className="visitStatus" role="status">
+                    <strong>
+                      {seen.size} / {themeIds.length} previewed
+                    </strong>
+                    <span>{ready ? 'Ready to choose' : 'Select each card to preview'}</span>
+                  </div>
+                )}
                 <div className="starterGrid" role="group" aria-label="Theme options">
                   {themeIds.map((id) => {
                     const candidate = look(id, undefined, progress.stage)
@@ -423,7 +457,15 @@ export function WelcomeTheme() {
                         key={id}
                         aria-pressed={theme === id}
                         aria-label={labels[id]}
-                        aria-description={seen.has(id) ? 'Previewed' : 'Not previewed'}
+                        aria-description={
+                          changing
+                            ? account.lockedTheme === id
+                              ? 'Current theme'
+                              : undefined
+                            : seen.has(id)
+                              ? 'Previewed'
+                              : 'Not previewed'
+                        }
                         style={
                           { '--tile': palettes[candidate.palette].accent } as React.CSSProperties
                         }
@@ -440,7 +482,9 @@ export function WelcomeTheme() {
                         <span>
                           <SymbolIcon theme={id} />
                           {labels[id]}
-                          {seen.has(id) && <Check size={16} />}
+                          {(changing ? account.lockedTheme === id : seen.has(id)) && (
+                            <Check size={16} />
+                          )}
                         </span>
                         <small>{candidate.name}</small>
                       </button>
@@ -460,6 +504,7 @@ export function WelcomeTheme() {
                 setOther(undefined)
                 preview(null)
                 update({ choices: {} })
+                returnToSettings?.()
               }}
             >
               Continue
@@ -476,6 +521,10 @@ export function WelcomeTheme() {
                 >
                   Back to themes
                 </button>
+              ) : changing ? (
+                <button disabled={busy} onClick={returnToSettings}>
+                  Cancel
+                </button>
               ) : (
                 <button disabled={busy} onClick={() => void run('exit')}>
                   Sign out
@@ -487,7 +536,7 @@ export function WelcomeTheme() {
                 </button>
               ) : review ? (
                 <button className="primary" disabled={busy} onClick={() => void run('save')}>
-                  {busy ? 'Saving…' : 'Lock in ' + labels[theme]}
+                  {busy ? 'Saving…' : (changing ? 'Switch to ' : 'Confirm ') + labels[theme]}
                 </button>
               ) : (
                 <button
@@ -507,7 +556,57 @@ export function WelcomeTheme() {
   )
 }
 
-function PetSettings({ courses }: Catalog) {
+function MonthlyTheme({ changeTheme }: { changeTheme: () => void }) {
+  const { theme } = useEditorPet()
+  const [now, setNow] = useState(Date.now)
+  const remaining = account.nextThemeChange - now
+  useEffect(() => {
+    if (remaining <= 0) return
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(remaining, 60000))
+    return () => clearTimeout(timer)
+  }, [remaining])
+  const reset = new Date(account.nextThemeChange)
+  return (
+    <div className="monthlyTheme">
+      <div className="lockedFamily">
+        <SymbolIcon theme={theme} />
+        <strong>{labels[theme]}</strong>
+        <button
+          type="button"
+          disabled={remaining > 0 || !account.lockedTheme}
+          onClick={changeTheme}
+        >
+          Change theme
+        </button>
+      </div>
+      <small role="status">
+        {remaining > 0 ? (
+          <>
+            Next switch{' '}
+            <time dateTime={reset.toISOString()}>
+              {reset.toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+              })}{' '}
+              at 00:00 UTC
+            </time>{' '}
+            ·{' '}
+            {remaining > 86400000
+              ? Math.ceil(remaining / 86400000) + ' days left'
+              : remaining > 3600000
+                ? Math.ceil(remaining / 3600000) + ' hours left'
+                : 'Under an hour left'}
+          </>
+        ) : (
+          'One switch per month. Keep all XP and evolution progress.'
+        )}
+      </small>
+    </div>
+  )
+}
+
+function PetSettings({ courses, changeTheme }: Catalog & { changeTheme: () => void }) {
   const {
     enabled,
     size,
@@ -528,11 +627,7 @@ function PetSettings({ courses }: Catalog) {
   return (
     <div className="petPrefs">
       {account.user ? (
-        <div className="lockedFamily">
-          <SymbolIcon theme={theme} />
-          <strong>{labels[theme]}</strong>
-          <span>Permanent choice</span>
-        </div>
+        <MonthlyTheme changeTheme={changeTheme} />
       ) : (
         <div className="themeTiles" role="group" aria-label="Choose a theme">
           {themeIds.map((id) => (
