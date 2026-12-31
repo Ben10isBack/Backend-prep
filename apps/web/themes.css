@@ -422,3 +422,133 @@ dialog:has(.welcomeTheme) .bar h2 {
     margin: 10px 0;
   }
 }
+
+.starterFeature {
+  display: grid;
+  grid-template-columns: 47% 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  margin-bottom: 14px;
+}
+.starterFeature .petPreview {
+  height: 125px;
+}
+.starterFeature > div + div {
+  display: grid;
+  gap: 6px;
+}
+.starterFeature strong,
+.lockedFamily {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 18px;
+  color: var(--lime);
+}
+.starterFeature strong svg,
+.lockedFamily svg {
+  width: 18px;
+  height: 18px;
+}
+.starterFeature small,
+.lockedFamily span,
+.visitStatus span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.lockedFamily span {
+  margin-left: auto;
+}
+.visitStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.visitStatus strong {
+  color: var(--lime);
+}
+.welcomeTheme .starterGrid {
+  margin-bottom: 14px;
+}
+.welcomeTheme .starterMap {
+  height: clamp(48px, 8vh, 76px);
+}
+.welcomeTheme .starterGrid button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--tile);
+}
+.welcomeTheme .primary:disabled {
+  opacity: 0.55;
+}
+.welcomeTheme .starterGrid span {
+  padding-top: 6px;
+}
+.welcomeTheme .starterGrid small {
+  padding-bottom: 6px;
+}
+.evolutionLine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.evolutionLine span {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  gap: 3px;
+  font-weight: 700;
+  font-size: clamp(12px, 3vw, 14px);
+  color: var(--muted);
+  padding: 4px 0 6px;
+}
+.evolutionLine img {
+  width: 52px;
+  image-rendering: pixelated;
+}
+.evolutionLine span[aria-current] {
+  color: var(--lime);
+  background: var(--panel);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--lime);
+}
+@media (max-width: 600px) {
+  .starterFeature {
+    padding: 5px;
+    gap: 9px;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .starterFeature strong {
+    font-size: 15px;
+  }
+  .starterFeature small {
+    font-size: 11px;
+  }
+  .starterFeature .petPreview {
+    height: 100px;
+  }
+  .starterFeature .petPreview span {
+    display: none;
+  }
+  .welcomeTheme .starterMap {
+    height: clamp(30px, 5vh, 48px);
+  }
+  .welcomeTheme .starterGrid span {
+    padding: 4px 6px 0;
+  }
+  .welcomeTheme .starterGrid small {
+    padding-bottom: 4px;
+  }
+  .welcomeActions {
+    gap: 8px;
+  }
+  .welcomeActions .primary {
+    padding: 9px 8px;
+  }
+}

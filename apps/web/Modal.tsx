@@ -7,7 +7,7 @@ export function Modal({
 }: {
   title: string
   children: React.ReactNode
-  close: () => void
+  close?: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -16,18 +16,23 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault()
+        close?.()
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close()
+        if (e.target === ref.current) close?.()
       }}
       aria-label={title}
     >
       <article>
         <div className="bar">
           <h2>{title}</h2>
-          <button aria-label="Close dialog" onClick={close}>
-            <X />
-          </button>
+          {close && (
+            <button aria-label="Close dialog" onClick={close}>
+              <X />
+            </button>
+          )}
         </div>
         {children}
       </article>

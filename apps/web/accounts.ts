@@ -11,6 +11,7 @@ import {
   type RecordsMap,
 } from './learnerStorage.ts'
 import { exportProgress } from './backup.ts'
+import { themeIds, type Theme } from './themes.ts'
 
 export let client: SupabaseClient | undefined
 export let user: User | undefined
@@ -97,7 +98,36 @@ export function dismissNotice() {
   notice = ''
 }
 export let status = 'Checking progress…'
-export let progressLoaded = false
+// undefined means the lookup failed. Only a successful empty result permits a choice.
+export let lockedTheme: Theme | null | undefined
+export async function readTheme() {
+  if (!client || !user) return
+  const { data, error } = await client
+    .from('learner_themes')
+    .select('theme')
+    .eq('user_id', user.id)
+    .abortSignal(accountSignal())
+    .maybeSingle()
+  if (error || (data && !themeIds.includes(data.theme))) throw Error('Theme unavailable')
+  lockedTheme = data?.theme ?? null
+  return lockedTheme
+}
+export async function lockTheme(theme: Theme) {
+  if (!client || !user || lockedTheme === undefined || !themeIds.includes(theme))
+    throw Error('Theme unavailable')
+  if (lockedTheme) return lockedTheme
+  const { data, error } = await client
+    .from('learner_themes')
+    .insert({ user_id: user.id, theme })
+    .select('theme')
+    .abortSignal(accountSignal())
+    .single()
+  if (!error && data?.theme === theme) return (lockedTheme = theme)
+  // A competing tab or a lost reply may have already committed a choice.
+  const existing = await readTheme()
+  if (!existing) throw Error('Theme not saved')
+  return existing
+}
 export let pending: Copy | undefined
 let cache: ReturnType<typeof learnerStorage> | undefined
 let busy = false
@@ -161,7 +191,6 @@ export async function sync(starting = false) {
       .maybeSingle()
     if (error) throw error
     const remote: Copy = data ? validateCopy(data) : empty()
-    progressLoaded = true
     const local = cache.read()
     // If the write succeeded but the reply was lost, acknowledge only the exact same copy.
     if (
@@ -243,7 +272,7 @@ export async function setup(config?: boolean) {
     useLearnerStorage(cache.view, user.id)
     // Profile data is independent of progress and should never block the course.
     refreshMissingProfile()
-    await sync(true)
+    await Promise.all([sync(true), readTheme().catch(() => undefined)])
     function refresh() {
       refreshMissingProfile()
       void sync()

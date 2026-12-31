@@ -134,9 +134,7 @@ export function Account({ courses }: Catalog) {
         )}
         <span>{account.user ? (warning ? 'Review sync' : 'Account') : guestLabel}</span>
       </button>
-      {!open && account.user && !account.recovery && !account.pending && account.progressLoaded && (
-        <WelcomeTheme />
-      )}
+      {!open && account.user && !account.recovery && !account.lockedTheme && <WelcomeTheme />}
       {open && (
         <Modal
           title={account.user ? 'Your account' : 'ByteTrail account'}

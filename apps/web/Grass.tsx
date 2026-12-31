@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import * as account from './accounts'
 import { Modal } from './Modal'
 import { completed, store } from './progress'
 import { practiceEntries } from '../../content/practice/catalog.ts'
@@ -17,7 +18,6 @@ import { Pause, Play, ChevronRight, BookOpen, Swords, PawPrint, Check } from 'lu
 
 import {
   themeIds,
-  families,
   type milestone,
   palettes,
   labels,
@@ -81,6 +81,7 @@ const Family = createContext({
   ...preferences(null, false),
   progress: { stage: 0, done: 0, total: 0, label: 'Beginner' },
   ...look('grass', 'auto', 0),
+  preview: (_theme: Theme | null) => {},
   update: (_patch: Partial<Preferences>) => {},
 })
 export const useEditorPet = () => useContext(Family)
@@ -93,8 +94,9 @@ export function ThemeProvider({
 }) {
   const [settings, setSettings] = useState(savedPreferences)
   const latest = useRef(settings)
-  const { theme, choices } = settings
-  const active = look(theme, choices[theme], progress.stage)
+  const [previewTheme, preview] = useState<Theme | null>(null)
+  const theme = previewTheme ?? account.lockedTheme ?? settings.theme
+  const active = look(theme, account.user ? 'auto' : settings.choices[theme], progress.stage)
   useLayoutEffect(() => {
     const root = document.documentElement
     const palette = palettes[active.palette]
@@ -107,6 +109,10 @@ export function ThemeProvider({
   }, [theme, active.palette])
   function update(patch: Partial<Preferences>) {
     const next = { ...latest.current, ...patch }
+    if (account.user) {
+      next.theme = account.lockedTheme ?? latest.current.theme
+      next.choices = {}
+    }
     if (
       Object.keys(patch).every(
         (k) => next[k as keyof Preferences] === latest.current[k as keyof Preferences],
@@ -118,7 +124,7 @@ export function ThemeProvider({
     store.save('pet.settings', next)
   }
   return (
-    <Family.Provider value={{ ...settings, ...active, progress, update }}>
+    <Family.Provider value={{ ...settings, theme, ...active, progress, update, preview }}>
       {children}
     </Family.Provider>
   )
@@ -186,8 +192,8 @@ export function PetSettingsLink({ courses, quick = false }: Catalog & { quick?: 
       <button
         type="button"
         className={quick ? 'quickTheme' : 'openPetSettings'}
-        aria-label={quick ? 'Choose theme' : undefined}
-        title={quick ? 'Choose theme' : undefined}
+        aria-label={quick ? (account.user ? 'Pet settings' : 'Choose theme') : undefined}
+        title={quick ? (account.user ? 'Pet settings' : 'Choose theme') : undefined}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       >
@@ -303,54 +309,197 @@ function EvolutionProgress() {
 }
 
 export function WelcomeTheme() {
-  const { theme, enabled, update, progress } = useEditorPet()
-  const [pick, select] = useState(theme)
+  const { theme, enabled, update, progress, preview, forms } = useEditorPet()
+  const [seen, setSeen] = useState(() => new Set<Theme>([theme]))
+  const [review, setReview] = useState(false)
   const [showPet, togglePet] = useState(enabled)
-  const [finished, finish] = useState(false)
-  if (finished || store.readPetSettings()) return null
-  const apply = (id: Theme, on: boolean) => {
-    // Explicitly persist even a first selection of the default family.
-    update({ theme: id, enabled: on, choices: {} })
-    finish(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [unavailable, setUnavailable] = useState(account.lockedTheme === undefined)
+  const [other, setOther] = useState<Theme>()
+  const ready = themeIds.every((id) => seen.has(id))
+  useEffect(() => () => preview(null), [preview])
+  async function run(action: 'save' | 'retry' | 'exit') {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      if (action === 'exit') {
+        await account.sync()
+        const result = await account.client!.auth.signOut({ scope: 'local' })
+        if (result.error) throw result.error
+        location.reload()
+        return
+      }
+      if (action === 'save' && (!ready || !review)) return
+      const confirmed =
+        action === 'retry' ? await account.readTheme() : await account.lockTheme(theme)
+      if (!confirmed) {
+        setUnavailable(false)
+        return
+      }
+      if (confirmed !== theme && action === 'save') {
+        preview(confirmed)
+        setOther(confirmed)
+        return
+      }
+      preview(null)
+      update({ enabled: showPet, choices: {} })
+    } catch {
+      setError(
+        action === 'exit'
+          ? 'Sign out failed. Try again.'
+          : 'Could not confirm your theme. Check your connection and try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
   }
+  if (account.lockedTheme && !other) return null
   return createPortal(
-    <Modal title="Choose your theme" close={() => apply(theme, enabled)}>
+    <Modal
+      title={
+        unavailable
+          ? 'Check your theme'
+          : other
+            ? 'Theme already chosen'
+            : review
+              ? 'Confirm your choice'
+              : 'Choose your theme'
+      }
+    >
       <div className="welcomeTheme">
-        <p>Pick a landscape and a coding companion. You can change both in Pet settings.</p>
-        <div className="starterGrid" role="group" aria-label="Theme options">
-          {themeIds.map((id) => {
-            const { name, palette } = look(id, undefined, progress.stage)
-            return (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={pick === id}
-                aria-label={labels[id]}
-                style={{ '--tile': palettes[palette].accent } as React.CSSProperties}
-                onClick={() => select(id)}
-              >
-                <img className="starterMap" src={'/scenes/' + palette + '.png'} alt="" />
-                <span>
-                  <SymbolIcon theme={id} />
-                  {labels[id]}
-                  {pick === id && <Check size={17} />}
-                </span>
-                <small>
-                  {name}
-                  {families[id].length === 1 ? ' · stays the same' : ''}
-                </small>
-              </button>
-            )
-          })}
-        </div>
-        <Switch label="Show pet in editor" on={showPet} toggle={() => togglePet(!showPet)} />
+        {unavailable ? (
+          <p>We couldn't load your account theme. Retry to check your saved choice.</p>
+        ) : other ? (
+          <p>
+            Your account already has {labels[other]} on another device. That choice is permanent.
+          </p>
+        ) : (
+          <>
+            <p>
+              {review ? (
+                <>
+                  You’re choosing <strong>{labels[theme]}</strong> and the{' '}
+                  <strong>{forms[0]}</strong> family. This choice is permanent on every device.
+                </>
+              ) : (
+                'Preview every theme, then pick one to keep for this account.'
+              )}
+            </p>
+            <div className="starterFeature">
+              <Preview />
+              <div>
+                <strong>
+                  <SymbolIcon theme={theme} />
+                  {labels[theme]}
+                </strong>
+                <span>{forms.length === 1 ? 'Pikachu stays Pikachu.' : forms.join(' → ')}</span>
+                {forms.length > 1 && (
+                  <small>
+                    {theme === 'eevee'
+                      ? 'Eevee changes the scenery as it evolves.'
+                      : 'Evolves after Beginner and Intermediate.'}
+                  </small>
+                )}
+              </div>
+            </div>
+            {review ? (
+              <Switch label="Show pet in editor" on={showPet} toggle={() => togglePet(!showPet)} />
+            ) : (
+              <>
+                <div className="visitStatus" role="status">
+                  <strong>
+                    {seen.size} / {themeIds.length} previewed
+                  </strong>
+                  <span>{ready ? 'Ready to choose' : 'Select each card to preview'}</span>
+                </div>
+                <div className="starterGrid" role="group" aria-label="Theme options">
+                  {themeIds.map((id) => {
+                    const candidate = look(id, undefined, progress.stage)
+                    return (
+                      <button
+                        type="button"
+                        key={id}
+                        aria-pressed={theme === id}
+                        aria-label={labels[id]}
+                        aria-description={seen.has(id) ? 'Previewed' : 'Not previewed'}
+                        style={
+                          { '--tile': palettes[candidate.palette].accent } as React.CSSProperties
+                        }
+                        onClick={() => {
+                          preview(id)
+                          setSeen((old) => new Set([...old, id]))
+                        }}
+                      >
+                        <img
+                          className="starterMap"
+                          src={'/scenes/' + candidate.palette + '.png'}
+                          alt=""
+                        />
+                        <span>
+                          <SymbolIcon theme={id} />
+                          {labels[id]}
+                          {seen.has(id) && <Check size={16} />}
+                        </span>
+                        <small>{candidate.name}</small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
         <div className="welcomeActions">
-          <button type="button" onClick={() => apply(theme, enabled)}>
-            Skip for now
-          </button>
-          <button type="button" className="primary" onClick={() => apply(pick, showPet)}>
-            Use {labels[pick]} <ChevronRight size={16} />
-          </button>
+          {other ? (
+            <button
+              className="primary"
+              onClick={() => {
+                setOther(undefined)
+                preview(null)
+                update({ choices: {} })
+              }}
+            >
+              Continue
+            </button>
+          ) : (
+            <>
+              {review ? (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    setError('')
+                    setReview(false)
+                  }}
+                >
+                  Back to themes
+                </button>
+              ) : (
+                <button disabled={busy} onClick={() => void run('exit')}>
+                  Sign out
+                </button>
+              )}
+              {unavailable ? (
+                <button className="primary" disabled={busy} onClick={() => void run('retry')}>
+                  Retry
+                </button>
+              ) : review ? (
+                <button className="primary" disabled={busy} onClick={() => void run('save')}>
+                  {busy ? 'Saving…' : 'Lock in ' + labels[theme]}
+                </button>
+              ) : (
+                <button
+                  className="primary"
+                  disabled={!ready || busy}
+                  onClick={() => setReview(true)}
+                >
+                  Choose {labels[theme]} <ChevronRight size={16} />
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </Modal>,
@@ -378,21 +527,29 @@ function PetSettings({ courses }: Catalog) {
   const solved = practiceEntries.filter((p) => practiceStore.progress(p).solved).length
   return (
     <div className="petPrefs">
-      <div className="themeTiles" role="group" aria-label="Choose a theme">
-        {themeIds.map((id) => (
-          <button
-            type="button"
-            style={{ '--tile': palettes[id].accent } as React.CSSProperties}
-            key={id}
-            onClick={() => update({ theme: id })}
-            aria-pressed={id === theme}
-          >
-            <SymbolIcon theme={id} />
-            {labels[id]}
-            {id === theme && <Check size={13} />}
-          </button>
-        ))}
-      </div>
+      {account.user ? (
+        <div className="lockedFamily">
+          <SymbolIcon theme={theme} />
+          <strong>{labels[theme]}</strong>
+          <span>Permanent choice</span>
+        </div>
+      ) : (
+        <div className="themeTiles" role="group" aria-label="Choose a theme">
+          {themeIds.map((id) => (
+            <button
+              type="button"
+              style={{ '--tile': palettes[id].accent } as React.CSSProperties}
+              key={id}
+              onClick={() => update({ theme: id })}
+              aria-pressed={id === theme}
+            >
+              <SymbolIcon theme={id} />
+              {labels[id]}
+              {id === theme && <Check size={13} />}
+            </button>
+          ))}
+        </div>
+      )}
       <Switch
         label="Show pet in editor"
         on={enabled}
@@ -405,29 +562,42 @@ function PetSettings({ courses }: Catalog) {
             <small>Pikachu stays Pikachu at every level.</small>
           ) : (
             <>
-              <div className="petChoiceTitle">
-                <b>Evolution</b>
-                <button
-                  type="button"
-                  aria-pressed={form === 'auto'}
-                  onClick={() => selectForm('auto')}
-                >
-                  {form === 'auto' && <Check size={14} />}Automatic
-                </button>
-              </div>
-              <div className="petChoices" role="group" aria-label="Choose a form">
-                {forms.map((n) => (
-                  <button
-                    type="button"
-                    key={n}
-                    aria-pressed={n === selected}
-                    onClick={() => selectForm(n)}
-                  >
-                    <img alt="" src={petPath(n) + n + '.png'} />
-                    {n}
-                  </button>
-                ))}
-              </div>
+              {account.user ? (
+                <div className="evolutionLine" aria-label="Automatic evolution">
+                  {forms.map((n) => (
+                    <span key={n} aria-current={n === selected ? 'step' : undefined}>
+                      <img alt="" src={petPath(n) + n + '.png'} />
+                      {n}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="petChoiceTitle">
+                    <b>Evolution</b>
+                    <button
+                      type="button"
+                      aria-pressed={form === 'auto'}
+                      onClick={() => selectForm('auto')}
+                    >
+                      {form === 'auto' && <Check size={14} />}Automatic
+                    </button>
+                  </div>
+                  <div className="petChoices" role="group" aria-label="Choose a form">
+                    {forms.map((n) => (
+                      <button
+                        type="button"
+                        key={n}
+                        aria-pressed={n === selected}
+                        onClick={() => selectForm(n)}
+                      >
+                        <img alt="" src={petPath(n) + n + '.png'} />
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
               <EvolutionProgress />
             </>
           )}

@@ -10,6 +10,7 @@ const base = 'http://127.0.0.1:' + app.address().port + '/'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 const rows = new Map()
 const profiles = new Map()
+const locks = new Map()
 const errors = []
 let offline = false
 let failProfile = false
@@ -66,6 +67,15 @@ async function device() {
       })
     if (url.pathname.endsWith('/logout')) return send({})
     if (url.pathname.endsWith('/user')) return send({ ...who(id), user_metadata: body.data || {} })
+    if (url.pathname.endsWith('/learner_themes')) {
+      const theme = locks.get(id)
+      if (req.method() === 'GET') return send(theme ? [{ theme }] : [])
+      assert.equal(req.method(), 'POST')
+      assert.equal(body.user_id, id)
+      if (theme) return send({ code: '23505' }, 409)
+      locks.set(id, body.theme)
+      return send({ theme: body.theme }, 201)
+    }
     if (url.pathname.endsWith('/learner_profiles')) {
       if (failProfile && req.method() === 'GET') {
         failProfile = false
@@ -120,17 +130,66 @@ async function login(p, id) {
   await p.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click()
   await p.locator('.accountButton[aria-label="Account and sync"]').waitFor()
 }
+async function tour(p, pick) {
+  const chooser = p.getByRole('dialog', { name: 'Choose your theme' })
+  await chooser.waitFor()
+  assert.equal(await chooser.locator('.starterGrid button').count(), 6)
+  await p.keyboard.press('Escape')
+  assert.ok(await chooser.isVisible())
+  assert.ok(await chooser.getByRole('button', { name: /^Choose / }).isDisabled())
+  for (const theme of ['Grass', 'Fire', 'Ghost', 'Water', 'Electric', 'Eevee']) {
+    await click(p, theme)
+    assert.equal(await p.locator('html').getAttribute('data-theme'), theme.toLowerCase())
+  }
+  await click(p, pick)
+  await click(p, 'Choose ' + pick)
+  await p.getByText(/permanent on every device/).waitFor()
+}
+async function choose(p, pick) {
+  await tour(p, pick)
+  await click(p, 'Lock in ' + pick)
+  await p.locator('.welcomeTheme').waitFor({ state: 'detached' })
+}
+async function checkRace() {
+  const p = await device(),
+    q = await device()
+  const uid = 'season'
+  rows.set(uid, {
+    revision: 1,
+    user_id: uid,
+    records: {
+      'bytetrail.node.1.pet.settings': JSON.stringify({
+        theme: 'fire',
+        choices: { fire: 'Charizard', water: 'Blastoise' },
+      }),
+    },
+  })
+  await login(p, uid)
+  await login(q, uid)
+  await tour(p, 'Water')
+  await tour(q, 'Ghost')
+  assert.equal(locks.has(uid), false)
+  await click(p, 'Back to themes')
+  await click(p, 'Choose Water')
+  await click(p, 'Lock in Water')
+  await p.locator('.welcomeTheme').waitFor({ state: 'detached' })
+  await click(q, 'Lock in Ghost')
+  await q.getByText(/already has Water/).waitFor()
+  await click(q, 'Continue')
+  assert.equal(locks.get(uid), 'water')
+  await click(q, 'Pet settings')
+  await q.locator('iframe[title="Squirtle companion"]').waitFor()
+  assert.equal(await q.locator('.themeTiles, .petChoices, .petChoiceTitle').count(), 0)
+  await p.close()
+  await q.close()
+}
 async function checkPersonalization() {
   const one = await device()
   const name = 'maple'
   await login(one, name)
-  const chooser = one.getByRole('dialog', { name: 'Choose your theme' })
-  await chooser.waitFor()
-  assert.equal(await chooser.locator('.starterGrid button').count(), 6)
-  await click(one, 'Fire')
-  await click(one, 'Use Fire')
-  await click(one, 'Choose theme')
-  await click(one, 'Charmeleon')
+  await choose(one, 'Fire')
+  await click(one, 'Pet settings')
+  assert.equal(await one.locator('.themeTiles, .petChoices').count(), 0)
   await click(one, 'Small')
   await one.getByRole('switch', { name: 'Animations' }).click()
   await click(one, 'Close dialog')
@@ -154,7 +213,7 @@ async function checkPersonalization() {
   assert.equal(await two.locator('.navPicture').getAttribute('src'), picture)
   assert.equal(await two.locator('html').getAttribute('data-theme'), 'fire')
   assert.equal(await two.locator('.welcomeTheme').count(), 0)
-  await click(two, 'Choose theme')
+  await click(two, 'Pet settings')
   assert.equal(
     await two.evaluate(() => JSON.parse(localStorage.getItem('bytetrail.account.maple')).dirty),
     false,
@@ -164,10 +223,7 @@ async function checkPersonalization() {
     await two.getByRole('button', { name: 'Small', exact: true }).getAttribute('aria-pressed'),
     'true',
   )
-  assert.equal(
-    await two.getByRole('button', { name: 'Charmeleon' }).getAttribute('aria-pressed'),
-    'true',
-  )
+  assert.equal(await two.locator('.evolutionLine [aria-current]').innerText(), 'Charmander')
   assert.equal(
     await two.getByRole('switch', { name: 'Animations' }).getAttribute('aria-checked'),
     'false',
@@ -180,14 +236,14 @@ async function checkPersonalization() {
   await click(two, 'Sync now')
   await two.getByText('Up to date', { exact: true }).waitFor()
   await one.reload()
-  await click(one, 'Choose theme')
+  await click(one, 'Pet settings')
   assert.equal(
     await one.getByRole('switch', { name: 'Show pet in editor' }).getAttribute('aria-checked'),
     'false',
   )
   assert.equal(await one.locator('.navPicture').count(), 0)
   await one.getByRole('switch', { name: 'Show pet in editor' }).click()
-  await click(one, 'Automatic')
+  assert.equal(await one.locator('.petChoices').count(), 0)
   await click(one, 'Close dialog')
   await click(one, 'Account and sync')
   await click(one, 'Sync now')
@@ -201,7 +257,7 @@ async function checkPersonalization() {
     row.revision++
     row.records[key] = JSON.stringify({ ...JSON.parse(row.records[key]), passed })
     await one.reload()
-    await click(one, 'Choose theme')
+    await click(one, 'Pet settings')
     await one.locator('.petPreview iframe[title="' + target + ' companion"]').waitFor()
     const progress = one.getByRole('progressbar', { name: 'Intermediate evolution progress' })
     assert.equal(await progress.getAttribute('value'), String(index * courses[1].lessons.length))
@@ -210,10 +266,11 @@ async function checkPersonalization() {
   await one.close()
   await two.close()
   console.log(
-    'Two-device theme, modified form, size, motion, visibility and profile picture sync passed',
+    'Two-device theme, automatic form, size, motion, visibility and profile picture sync passed',
   )
 }
 try {
+  await checkRace()
   await checkPersonalization()
   const p = await device()
   for (const width of [320, 360, 390, 480, 600, 768, 950, 1024, 1366]) {
@@ -236,7 +293,7 @@ try {
   await p.getByText(/Guest work found/).waitFor()
   await click(p, 'Review guest progress')
   await Promise.all([p.waitForEvent('load'), click(p, 'Import · prefer account')])
-  await click(p, 'Skip for now')
+  await choose(p, 'Grass')
   await click(p, 'Account and sync')
   await click(p, 'Sync now')
   await p.getByText('Up to date', { exact: true }).waitFor()
@@ -306,7 +363,7 @@ try {
   assert.equal((await cached(q, 'alice')).dirty, false)
   await click(q, 'Sign out')
   await login(q, 'bob')
-  await click(q, 'Skip for now')
+  await choose(q, 'Eevee')
   await click(q, 'Account and sync')
   await click(q, 'Edit username')
   await q.getByLabel('Username', { exact: true }).fill('ALICE_123')
